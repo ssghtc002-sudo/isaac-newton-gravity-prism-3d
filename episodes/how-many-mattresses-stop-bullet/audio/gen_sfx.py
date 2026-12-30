@@ -17,14 +17,12 @@ from studio_audio_dsp import mix_into_buffer  # noqa: E402
 from studio_sfx_engine import (  # noqa: E402
     SR,
     load_foley,
-    place_bed,
     place_foley,
     place_hollywood_gunshot_4layer,
     set_episode_samples_dir,
     vary_foley,
 )
 from studio_spatial_audio import (  # noqa: E402
-    build_room_ambience_bed,
     convolve_room_bus,
     doppler_lpf_sweep,
     place_spatial_cue,
@@ -36,7 +34,6 @@ from studio_spatial_audio import (  # noqa: E402
 OUT_DIR = AUDIO_DIR / "output"
 SFX_WAV = OUT_DIR / "sfx_stem.wav"
 FOLEY_WAV = OUT_DIR / "foley_stem.wav"
-AMB_WAV = OUT_DIR / "amb_stem.wav"
 
 
 def _t(ev_key: str, default_f: int) -> float:
@@ -153,9 +150,8 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
 
     # 6. X-RAY STEEL COIL CLIP, TUMBLE & VISCO-FOAM WRAP (f742..1140, 0% ROOM REVERB, +3dB@120Hz MACRO PROXIMITY!)
     t_xr0, t_clip, t_tmb, t_foam = _t("xray_start", 744), _t("coil_clip", 786), _t("tumble_90", 864), _t("foam_wrap_start", 924)
+    _ = t_xr0
     place_spatial_cue(foley_buf, None, load_foley("cloth_rip_cotton_0ms.wav", rate=1.04, bp=(240.0, 4200.0), dur=0.16, fade_in=0.0005), _t("stack_entry", 742), gain=0.52, ndc_x=-0.12, dist_m=0.32, room_key="bedroom", xray_weight=0.6, wet_scale=0.0)
-    place_bed(foley_buf, "underwater_rumble.wav", t_xr0, t_sil0 - 0.03, gain=0.042, lo=38.0, hi=160.0, fade_s=0.16, rate=0.78)
-    place_bed(foley_buf, "smoke_hiss_vent.wav", t_xr0, t_sil0 - 0.03, gain=0.036, lo=260.0, hi=2200.0, fade_s=0.16, rate=0.82)
 
     # Metallic coil clip + spring twang + sparks + rubberband slow-mo coil ring at f786
     ndc_cl, dist_cl = _sp((0.0, C.Y_COIL_CLIP, C.Z_LINE), 786.0)
@@ -223,17 +219,15 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_spatial_cue(foley_buf, rev_buf, load_foley("fabric_whip_flapping.wav", rate=1.42, bp=(550.0, 7800.0), dur=0.18, fade_in=0.0006), t_hs_ext, gain=0.56, ndc_x=min(0.85, ndc_hs + 0.35), dist_m=d_hs, room_key="bedroom")
     place_spatial_cue(foley_buf, rev_buf, load_foley("bullet_whizz.wav", rate=1.28, hp=600.0, dur=0.24, fade_in=0.001), t_hs_ext + 0.004, gain=0.52, ndc_x=0.62, dist_m=d_hs, room_key="bedroom")
 
-    # 9. UNIFIED SINGLE BEDROOM FDN ROOM BUS (RT60=0.34s) + CONTINUOUS BEDROOM AMBIENCE BED + PRE-CATCH SILENCE LOCK
+    # 9. UNIFIED SINGLE BEDROOM FDN ROOM BUS (RT60=0.34s) + PRE-CATCH SILENCE LOCK (ZERO room-tone/ambience)
     wet_room = convolve_room_bus(rev_buf, room_key="bedroom", sr=SR, climax_sil=sil_win)
     foley_buf = (foley_buf + wet_room).astype(np.float32)
     zero_silence_window(hero_buf, sil_win[0], sil_win[1], fade_out_ms=10.0, fade_in_ms=1.0, sr=SR)
     zero_silence_window(foley_buf, sil_win[0], sil_win[1], fade_out_ms=10.0, fade_in_ms=1.0, sr=SR)
-    amb_buf = build_room_ambience_bed("bedroom", V.DURATION_S, climax_sil=sil_win, sr=SR, episode_samples_dir=AUDIO_DIR / "samples")
 
     pk_h = _write_clean_wav(hero_buf, out_wav, preserve_0ms=True)
     pk_f = _write_clean_wav(foley_buf, FOLEY_WAV, preserve_0ms=False)
-    pk_a = _write_clean_wav(amb_buf, AMB_WAV, preserve_0ms=False)
-    print(f"[gen_sfx] S3-16 V6 Real CC0 Foley + Shock Headshot -> {out_wav.name} (dur={V.DURATION_S:.2f}s, hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
+    print(f"[gen_sfx] S3-16 V7 Real CC0 Foley + Shock Headshot (ZERO amb) -> {out_wav.name} (dur={V.DURATION_S:.2f}s, hero={pk_h:.2f}, foley={pk_f:.2f})", flush=True)
     return out_wav
 
 

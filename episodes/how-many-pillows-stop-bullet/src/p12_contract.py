@@ -40,7 +40,7 @@ Y_STACK_BACK = Y_STACK_FRONT + N_PILLOWS * PILLOW_THICK           # 1.060m
 Y_BULLET_STOP = Y_STACK_BACK + 0.063  # 1.123m (63mm smooth dome -> exact 25.0mm = 1.0in from nose!)
 Y_FOREHEAD, Y_HEAD_EXIT, Y_HERO_PELVIS = 1.160, 1.365, 1.340
 XRAY_LENS_RAD, XRAY_CAM_SIDE = 0.036, 1  # Tight 72mm optical portal (+X side -> L-to-R matches Beat 4A!)
-STACK_DROP_FRAME = TOTAL_FRAMES  # Clamped <= 1260; 7-pillow stack stays in place through V6 shock headshot!
+STACK_DROP_FRAME = TOTAL_FRAMES + 5  # Strictly past final frame 1260 so 7-pillow stack stays locked through inclusive end!
 STACK_FLOOR_DROP_POS: Vec3 = (0.88, 0.32, 0.14)
 
 CLOCK_POS: Vec3 = (-0.92, 1.40, 0.58)

@@ -290,7 +290,7 @@ def _retime_sacred_drink_and_headshot(scene: Any, col: Any, hero: dict[str, Any]
         for fr in (f_6b, f_shot + 1): tab.rotation_euler = Euler((0.0, math.radians(-62.0), 0.0), "XYZ"); tab.keyframe_insert("rotation_euler", frame=fr)
     hs_info = V6C.build_shocking_headshot_twist(scene, col, rig, tuple(C.HERO_HEAD_CENTER), f_shot=f_shot, f_end=tf, cam=cam_obj, extra_can_obj=held_can)
     if held_can is not None:
-        SA.set_fcurve_interp(held_can, "CONSTANT", data_paths=("hide_render", "hide_viewport"))
+        SA.keyframe_visibility(held_can, [(f_6b, f_shot + 1)], total_frames=tf)
         for ch in list(held_can.children_recursive): SA.keyframe_visibility(ch, [(f_6b, f_shot + 1)], total_frames=tf)
     if body is not None and body.data and body.data.shape_keys:
         sk, kbs = body.data.shape_keys, body.data.shape_keys.key_blocks; _clear_keys_from(sk, f_6b, keep_vis=False)

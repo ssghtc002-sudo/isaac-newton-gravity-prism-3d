@@ -1,6 +1,6 @@
 # Master Studio Progress Bar & Handoff Guide
 
-**Checkpoint Date:** 2026-12-29 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (**V22**: Asset Bank + 15-pt Script / 76-pt Objective YES/NO QA Checklists + V6 Shock-Twist & Full-Frame X-Ray Cinema 36-spp Realism + AWS SageMaker 720p30 / Direct Native 4K60) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
+**Checkpoint Date:** 2026-12-30 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (**V22**: Asset Bank + 15-pt Script / 76-pt Objective YES/NO QA Checklists + V7 3D Forehead Bullet-Hole, Zero-Noise Pro BGM & 100%-Frame 5s Chunk QA + AWS SageMaker 720p30 / Direct Native 4K60) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
 **Live CLI Health & Progress Bar:** `python3 scripts/progress_status.py`
 **Cloud Renderer Policy:** **AWS SageMaker (`ap-southeast-2`, `<= 4` GPUs, `KeepAlive=0`, pure `ml.g6` L4 pool) for 36-spp 720p30 & Direct Native 4K60 + CloudFront CDN (`EIW3WIOCAI1UN`)**
 
@@ -8,32 +8,36 @@
 
 ## 0. ACTIVE CROSS-CHAT HANDOFF — Read This First in Any New Chat!
 
-### COMPLETE WAVE SHIPPED: **`S3-12`..`S3-21` — ALL 10 / 10 V6 SHOCK-TWIST & FULL-FRAME X-RAY CINEMA (`v6_cinema`, Native `720×1280 @ 30 fps`, `36 spp`) QA APPROVED (`0×P0 / 0×P1`) & LIVE ON CLOUDFRONT CDN!**
-- **V6 Studio Core Locked (`src/studio_v6_cinema.py`, `src/studio_v6_headshot.py` + V5 Core `src/studio_v5_*.py`, `src/studio_arch_kit.py`, `src/studio_compositor.py`, `src/studio_sfx_engine.py`, `src/studio_audio_dsp.py`, `scripts/run_720p_aws_fast.py`):**
-  - **V6 Overhaul Upgrades (10/10 Direct AWS L4 Vision QA `0 × P0 / 0 × P1` + 3 Live MP4 Frames Verified/Ep):** Killed all circular magnifying X-ray lenses → replaced with full-frame slow-mo / full-shell architectural translucent X-rays; purged 100% of blue/cyan effects & `>6300K` light washes; enforced razor-sharp `f/22..f/36` Bullet-Cam target visibility; trimmed ~4s trailing filler VO and added non-gore supersonic `aar-paar` headshot twist finale (`1.95×` copper Hero Bullet + expanding Mach rings + 6 dissipating wispy vapor puffs, head-snap recoil, wide-eyed FACS shock, exact `0.00000` BGM cut); 10/10 `verify_framing` (`100% PASS`), `0` `.py > 350L`, `AGENTS.md = 19,960 B`.
-  - **V6 Cinema Audio (`10/10 PASS`):** `-13.83` to `-14.24 LUFS`, `TP <= -1.65 dBTP`, exact `300ms` `0.00000` climax digital silence, `0` synth Foley violations (`58–112` real CC0 studio Foley calls/ep), fresh BrianNeural `"Now you're dead."` VO on `S3-17`, custom headshot shock SFX & exploding Can #12 burst on `S3-18`.
-- **ALL 10 / 10 Live V6 CloudFront CDN URLs (`HTTP 200/206` verified, `0` active AWS GPUs = `$0` idle):**
-  - **`S3-12` Pillows (`how-many-pillows-stop-bullet`) — `p12v6r3 APPROVED` (`57.26 MB`, `21.00s / 1260f`, full-shell linen/feather X-ray + headshot on `"Still alive."`):**
-    `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v6_cinema_720p_30fps.mp4`
-  - **`S3-13` Laptops (`how-many-laptops-stop-bullet`) — `p13v6r3 APPROVED` (`37.78 MB`, `21.80s / 1308f`, silver MacBooks + dedicated studio softboxes + PCB X-ray + headshot on `"You'll survive."`):**
-    `https://d3o5oj0m014z9c.cloudfront.net/how-many-laptops-stop-bullet/how-many-laptops-stop-bullet_v6_cinema_720p_30fps.mp4`
-  - **`S3-14` Phone Books (`how-many-phone-books-stop-bullet`) — `p14v6r4 APPROVED` (`15.19 MB`, `22.40s / 1344f`, 8-book stack strapped on hero chest + full-frame page teardown + headshot on `"You're finally bulletproof."`):**
-    `https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v6_cinema_720p_30fps.mp4`
-  - **`S3-15` Bowling Ball (`can-bowling-ball-stop-bullet`) — `p15v6r4 APPROVED` (`21.58 MB`, `21.60s / 1296f`, bowling ball held in front of head + weightblock X-ray + headshot twist):**
-    `https://d3o5oj0m014z9c.cloudfront.net/can-bowling-ball-stop-bullet/can-bowling-ball-stop-bullet_v6_cinema_720p_30fps.mp4`
-  - **`S3-16` Mattresses (`how-many-mattresses-stop-bullet`) — `p16v6r3 APPROVED` (`23.18 MB`, `22.00s / 1320f`, dark gunmetal helical steel-coil full-shell X-ray + clean hands behind mattress + headshot twist):**
-    `https://d3o5oj0m014z9c.cloudfront.net/how-many-mattresses-stop-bullet/how-many-mattresses-stop-bullet_v6_cinema_720p_30fps.mp4`
-  - **`S3-17` Sandbags (`how-many-sandbags-stop-bullet`) — `p17v6r3 APPROVED` (`34.79 MB`, `21.80s / 1308f`, burlap quartz force-chain X-ray + `"Now you're dead."` BrianNeural VO + headshot twist):**
-    `https://d3o5oj0m014z9c.cloudfront.net/how-many-sandbags-stop-bullet/how-many-sandbags-stop-bullet_v6_cinema_720p_30fps.mp4`
-  - **`S3-18` Soda Cans (`how-many-soda-cans-stop-bullet`) — `p18v6r3 APPROVED` (`49.21 MB`, `22.40s / 1344f`, sequential post-9s exploding cans + zoomed 1.70× bullet tracking + sacred mid-sip Can #12 grip -> headshot + exploding Can #12 burst):**
-    `https://d3o5oj0m014z9c.cloudfront.net/how-many-soda-cans-stop-bullet/how-many-soda-cans-stop-bullet_v6_cinema_720p_30fps.mp4`
-  - **`S3-19` Gold Bar (`can-gold-bar-stop-bullet`) — `p19v6r3 APPROVED` (`24.55 MB`, `20.20s / 1212f`, single 400 oz gold bar only + zero blue + f/36 Bullet-Cam + 24K FCC gold lattice X-ray + headshot twist):**
-    `https://d3o5oj0m014z9c.cloudfront.net/can-gold-bar-stop-bullet/can-gold-bar-stop-bullet_v6_cinema_720p_30fps.mp4`
-  - **`S3-20` Playing Cards (`how-many-playing-cards-stop-bullet`) — `p20v6r4 APPROVED` (`18.82 MB`, `21.60s / 1296f`, Act 1 forehead card headshot + zero-blue rewind + head-front clamped 8-deck full-shell X-ray + headshot twist):**
-    `https://d3o5oj0m014z9c.cloudfront.net/how-many-playing-cards-stop-bullet/how-many-playing-cards-stop-bullet_v6_cinema_720p_30fps.mp4`
-  - **`S3-21` Nokia 3310 (`can-nokia-3310-stop-bullet`) — `p21v6r4 APPROVED` (`23.79 MB`, `23.60s / 1416f`, head-front single & 4-Nokia stack + full-shell PCB/steel-frame X-ray + working `Snake-II` reveal + headshot twist):**
-    `https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v6_cinema_720p_30fps.mp4`
-- **Next Optional Step:** Direct Native 4K60 AWS SageMaker queue (`src/sm_turbo_4k.py`) for any user-selected `S3-12`..`S3-21` V6 Cinema editions, or begin `S3-22` (`how-much-ice-stops-bullet`).
+### COMPLETE WAVE SHIPPED: **`S3-12`..`S3-21` — ALL 10 / 10 V7 STUDIO CINEMA (`v7_cinema`, Native `720×1280 @ 30 fps`, `36 spp`) 100%-FRAME 5-SECOND CHUNK QA APPROVED (`0×P0 / 0×P1`) & LIVE ON CLOUDFRONT CDN!**
+- **V7 Studio Core Locked (`src/studio_pro_bgm.py`, `src/studio_spatial_audio.py`, `src/studio_sfx_engine.py`, `src/studio_v6_headshot.py`, `src/studio_v7_headhole.py`, `scripts/qa_full_video_5s.py`):**
+  - **V7 Upgrades (10/10 Full-Video 100%-Frame 5s Chunk QA `0 × P0 / 0 × P1`):**
+    1. **Realistic 3D See-Through Forehead Bullet Hole (`ched`) Across ALL 10 Videos (`src/studio_v7_headhole.py`):** Dead-center bone-locked (`0.000134 mm` rigid slip) 64-seg beveled inner-bore tunnel (`V7_HeadHole_Tube`) + organic noise-feathered see-through forehead cutout + charred/bruised skin rim + auto close-up punch-in (`38..68mm` adaptive clamp, `motion_blur_position="START"`) + subtle `18W` flash (zero face whiteout) + fine asymmetric sparks + curling forehead smoke wisps.
+    2. **`S3-21` Nokia 3310 — 0% X-Ray 100% Solid Physical CNC Teardown (`p21_v7_teardown.py`):** Eliminated all translucent X-ray shells; solid beveled dark-navy CNC half-section cutaway with calibrated `1.8W` cavity key & `1.6W` specular steel rim, brushed steel mid-frames + 6 bending steel peels, emerald FR-4 PCBs + gold traces/SMDs, dark charcoal-graphite NiMH cells + copper tabs, 36 solid shards & 32 amber sparks.
+    3. **`S3-20` Playing Cards — Collinear Act-1 Alignment (`p20_v6_act1_ray.py`):** Fixed `+25.3 cm` mismatch via `+6.676°` Ransom-Rest pitch (`0.057 mm` max ray error, `0.0002 mm` cut delta, `0` cut-blur smear on `f75`).
+    4. **Zero Background Noise + Pro YouTube BGM Across ALL 10 Videos (`src/studio_pro_bgm.py`, `studio_spatial_audio.py`):** Eliminated all continuous room-tone hiss loops (`0.00000` digital silence floor) & replaced GM MIDI with 10 distinct Mixkit Free License commercial YouTube-safe studio tracks (`-13.81` to `-14.22 LUFS`, `TP <= -1.67 dBTP`, `0` synth Foley, approved BrianNeural VO preserved).
+    5. **Full-Video All-Frames 5-Second Chunk QA (`scripts/qa_full_video_5s.py`):** Extracted & audited 100% of frames (`6,576` total frames across 50 five-second contact sheets + 135 full-res peaks); caught & fixed `S3-21` teardown +4 EV light wash, `S3-12` `f1260` pillow-drop off-by-one, `S3-18` `f1344` held-can pop, and `S3-17` close-up recoil right-edge clipping.
+- **ALL 10 / 10 Live V7 CloudFront CDN URLs (`HTTP 206` verified, `0` active AWS GPUs = `$0.00` idle):**
+  - **`S3-12` Pillows (`how-many-pillows-stop-bullet`) — `V7 APPROVED` (`56.71 MB`, `630/630f`, `-14.07 LUFS`, `0` hiss, Mixkit `#723`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v7_cinema_720p_30fps.mp4`
+  - **`S3-13` Laptops (`how-many-laptops-stop-bullet`) — `V7 APPROVED` (`37.03 MB`, `654/654f`, `-14.10 LUFS`, `0` hiss, Mixkit `#130`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-laptops-stop-bullet/how-many-laptops-stop-bullet_v7_cinema_720p_30fps.mp4`
+  - **`S3-14` Phone Books (`how-many-phone-books-stop-bullet`) — `V7 APPROVED` (`15.20 MB`, `672/672f`, `-14.09 LUFS`, `0` hiss, Mixkit `#684`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v7_cinema_720p_30fps.mp4`
+  - **`S3-15` Bowling Ball (`can-bowling-ball-stop-bullet`) — `V7 APPROVED` (`21.58 MB`, `648/648f`, `-13.89 LUFS`, `0` hiss, Mixkit `#371`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/can-bowling-ball-stop-bullet/can-bowling-ball-stop-bullet_v7_cinema_720p_30fps.mp4`
+  - **`S3-16` Mattresses (`how-many-mattresses-stop-bullet`) — `V7 APPROVED` (`23.17 MB`, `660/660f`, `-14.04 LUFS`, `0` hiss, Mixkit `#132`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-mattresses-stop-bullet/how-many-mattresses-stop-bullet_v7_cinema_720p_30fps.mp4`
+  - **`S3-17` Sandbags (`how-many-sandbags-stop-bullet`) — `V7 APPROVED` (`35.89 MB`, `654/654f`, `-14.12 LUFS`, `0` hiss, Mixkit `#678`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-sandbags-stop-bullet/how-many-sandbags-stop-bullet_v7_cinema_720p_30fps.mp4`
+  - **`S3-18` Soda Cans (`how-many-soda-cans-stop-bullet`) — `V7 APPROVED` (`49.18 MB`, `672/672f`, `-14.22 LUFS`, `-136.8 dB` silence floor, Mixkit `#702`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-soda-cans-stop-bullet/how-many-soda-cans-stop-bullet_v7_cinema_720p_30fps.mp4`
+  - **`S3-19` Gold Bar (`can-gold-bar-stop-bullet`) — `V7 APPROVED` (`24.12 MB`, `606/606f`, `-13.81 LUFS`, `0` hiss, Mixkit `#357`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/can-gold-bar-stop-bullet/can-gold-bar-stop-bullet_v7_cinema_720p_30fps.mp4`
+  - **`S3-20` Playing Cards (`how-many-playing-cards-stop-bullet`) — `V7 APPROVED` (`18.99 MB`, `648/648f`, `-13.99 LUFS`, `0` hiss, Mixkit `#841`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-playing-cards-stop-bullet/how-many-playing-cards-stop-bullet_v7_cinema_720p_30fps.mp4`
+  - **`S3-21` Nokia 3310 (`can-nokia-3310-stop-bullet`) — `V7 APPROVED` (`24.51 MB`, `708/708f`, `-14.14 LUFS`, `0` hiss, Mixkit `#140`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v7_cinema_720p_30fps.mp4`
+- **Next Optional Step:** Direct Native 4K60 AWS SageMaker queue (`src/sm_turbo_4k.py`) for any user-selected `S3-12`..`S3-21` V7 Cinema editions, or begin `S3-22` (`how-much-ice-stops-bullet`).
 - **Scripts File:** [`docs/bullet_vs_series_scripts.md`](docs/bullet_vs_series_scripts.md) · **Tracker:** [`docs/bullet_vs_series_list.md`](docs/bullet_vs_series_list.md)
 
 ### Permanent Studio Asset Bank & Checklists (Saved in Repo for ALL Future Episodes)

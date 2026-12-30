@@ -1,10 +1,9 @@
-"""gen_sfx.py — S3-18 V6 100% Real CC0 Cinema Foley, 3D Patio Spatial Acoustics & Headshot Can Boom (<= 270L)."""
+"""gen_sfx.py — S3-18 V7 100% Real CC0 Cinema Foley, 3D Patio Spatial Acoustics & Headshot Can Boom (<= 270L)."""
 from __future__ import annotations
 
 import sys, wave
 from pathlib import Path
 import numpy as np
-from scipy.signal import butter, sosfilt
 
 AUDIO_DIR = Path(__file__).resolve().parent
 EP_ROOT = AUDIO_DIR.parent
@@ -53,19 +52,9 @@ def _place_rev_foley(buf: np.ndarray, name: str, t_s: float, gain: float, rate: 
 
 
 def _build_patio_ambience_bed(dur_s: float, sil_win: tuple[float, float], target_dbfs: float = -28.5) -> np.ndarray:
-    """Continuous stereo patio room-tone bed from `room_tone_patio_loop.wav` (vocal-dipped, climax-zeroed)."""
-    n_tot = int(round(dur_s * SR))
-    bed = np.zeros((n_tot, 2), dtype=np.float32)
-    place_bed(bed, "room_tone_patio_loop.wav", 0.0, dur_s, gain=1.0, lo=110.0, hi=5400.0, fade_s=0.10, xfade_s=0.32)
-    bed = sosfilt(butter(2, 28.0, btype="highpass", fs=SR, output="sos"), bed, axis=0).astype(np.float32)
-    bed -= 0.29 * sosfilt(butter(2, [300.0, 3400.0], btype="bandpass", fs=SR, output="sos"), bed, axis=0).astype(np.float32)
-    rms = float(np.sqrt(np.mean(bed ** 2) + 1e-12))
-    bed *= float(10.0 ** (target_dbfs / 20.0)) / rms
-    fi, fo = min(n_tot // 6, int(0.10 * SR)), min(n_tot // 6, int(0.14 * SR))
-    bed[:fi] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)[:, None]
-    bed[-fo:] *= np.linspace(1.0, 0.0, fo, dtype=np.float32)[:, None]
-    zero_silence_window(bed, sil_win[0], sil_win[1], fade_out_ms=12.0, fade_in_ms=6.0, sr=SR)
-    return bed.astype(np.float32)
+    """V7 ZERO background noise: returns pure digital zeros (no `room_tone_patio_loop.wav` noise)."""
+    _ = (sil_win, target_dbfs)
+    return np.zeros((int(round(dur_s * SR)), 2), dtype=np.float32)
 
 
 def _write_clean_wav(buf: np.ndarray, out_wav: Path, preserve_0ms: bool = False) -> float:

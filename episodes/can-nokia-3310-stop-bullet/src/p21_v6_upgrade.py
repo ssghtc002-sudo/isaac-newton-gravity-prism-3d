@@ -1,4 +1,4 @@
-"""p21_v6_upgrade.py — S3-21 Nokia 3310 V6 Cinema Overhaul (Head-Shielded Nokias, Full-Shell X-Ray, 0 Blue, f/7.1 Bullet-Cam & Shock Headshot; <= 340L)."""
+"""p21_v6_upgrade.py — S3-21 Nokia 3310 V7 Cinema Overhaul (Head-Shielded Nokias, Solid CNC Teardown, 0 X-Ray/Blue, f/32 Bullet-Cam & Shock Headshot; <= 300L)."""
 from __future__ import annotations
 
 import math, sys
@@ -11,7 +11,7 @@ _EP_SRC = Path(__file__).resolve().parent
 for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
     if _p.exists() and str(_p) not in sys.path: sys.path.insert(0, str(_p))
 
-import p21_hero_acting as ACT, p21_v5_q2_fixes as P21Q2, studio_animation as SA, studio_v6_cinema as V6CIN  # noqa: E402
+import p21_hero_acting as ACT, p21_v5_q2_fixes as P21Q2, p21_v7_teardown as P21V7, studio_animation as SA, studio_v6_cinema as V6CIN  # noqa: E402
 
 _Q_ID = Quaternion((1.0, 0.0, 0.0, 0.0))
 _PERM_HIDE = ("short04", "eyebrow002", "eyelashes01", "undershirt")
@@ -184,78 +184,11 @@ def _reposition_hero_behind_nokias_v6(scene: Any, col: Any, C: Any, hero: dict[s
     return {"hero_keys": len(timeline), "rom_fixed": rom_n, "vis_objs": len(vis_set), "face_key": lo.name}
 
 
-def _splice_full_shell_xray(mat: bpy.types.Material, f0: int, f1: int, tf: int) -> bool:
-    """Turn outer Nokia shell cleanly translucent architectural X-ray during `[f0, f1]` (zero circular hole, zero blue!)."""
-    if not (mat and mat.use_nodes and mat.node_tree) or mat.node_tree.nodes.get("V6_FullShellXRay_Weight") is not None: return False
-    nt = mat.node_tree
-    out_n = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None) or next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
-    if out_n is None or not out_n.inputs["Surface"].is_linked: return False
-    top = out_n.inputs["Surface"].links[0].from_node
-    orig_sock = top.inputs[1].links[0].from_socket if (top.type == "MIX_SHADER" and top.inputs[1].is_linked and "_P21XRayCut" in mat.name) else out_n.inputs["Surface"].links[0].from_socket
-    n = nt.nodes.new; v6_xw = n("ShaderNodeValue"); v6_xw.name = "V6_FullShellXRay_Weight"
-    for fr, val in ((1, 0.0), (f0 - 1, 0.0), (f0, 1.0), (f1, 1.0), (f1 + 1, 0.0), (tf, 0.0)):
-        v6_xw.outputs[0].default_value = float(val); v6_xw.outputs[0].keyframe_insert("default_value", frame=int(fr))
-    SA.set_fcurve_interp(nt, "CONSTANT", data_paths=('nodes["V6_FullShellXRay_Weight"].outputs[0].default_value',))
-    tr_s, lp, lw, mp, bs, mx_v, mx_s, mx_fin = (n(t) for t in ("ShaderNodeBsdfTransparent", "ShaderNodeLightPath", "ShaderNodeLayerWeight", "ShaderNodeMapRange", "ShaderNodeBsdfPrincipled", "ShaderNodeMixShader", "ShaderNodeMixShader", "ShaderNodeMixShader"))
-    lw.inputs["Blend"].default_value, mp.clamp, mp.inputs["To Min"].default_value, mp.inputs["To Max"].default_value = 0.28, True, 0.05, 0.26
-    bs.inputs["Base Color"].default_value, bs.inputs["Roughness"].default_value = (0.84, 0.85, 0.88, 1.0), 0.35
-    if "Specular IOR Level" in bs.inputs: bs.inputs["Specular IOR Level"].default_value = 0.35
-    for a, b in ((lw.outputs["Facing"], mp.inputs["Value"]), (mp.outputs["Result"], mx_v.inputs["Fac"]), (tr_s.outputs["BSDF"], mx_v.inputs[1]), (bs.outputs["BSDF"], mx_v.inputs[2]), (lp.outputs["Is Shadow Ray"], mx_s.inputs["Fac"]), (mx_v.outputs["Shader"], mx_s.inputs[1]), (tr_s.outputs["BSDF"], mx_s.inputs[2]), (v6_xw.outputs[0], mx_fin.inputs["Fac"]), (orig_sock, mx_fin.inputs[1]), (mx_s.outputs["Shader"], mx_fin.inputs[2]), (mx_fin.outputs["Shader"], out_n.inputs["Surface"])):
-        nt.links.new(a, b)
-    return True
-
-
-def _upgrade_full_frame_nokia_xray_v6(scene: Any, col: Any, C: Any, nokia: dict[str, Any], gun: dict[str, Any]) -> dict[str, Any]:
-    """Kill circular X-ray lens -> Full-frame translucent architectural Nokia teardown + prominent 1.6x copper Hero Bullet."""
-    tf, f_st0 = int(C.TOTAL_FRAMES), int(C.BEATS["3B_FOUR_NOKIA_STACK"][0])
-    f_x0, f_x1 = int(C.BEATS["4B_XRAY_SHELLS_BATT"][0]), int(C.BEATS["4C_XRAY_STEEL_FRAMES"][1])
+def _upgrade_solid_cnc_teardown_v7(scene: Any, col: Any, C: Any, nokia: dict[str, Any], gun: dict[str, Any], cam: Any = None) -> dict[str, Any]:
+    """Kill circular X-ray lens & ALL translucent shells -> V7 Solid Physical CNC Half-Section Teardown (f709..988)."""
     killed = V6CIN.kill_circular_xray_lens(scene, extra_keys=_XRAY_EXTRA_KEYS)
-    V6CIN.make_full_shell_xray_material("Mat_P21_V6_FullShellXRay", tint_rgb=(0.84, 0.85, 0.88), edge_alpha=0.26, core_alpha=0.05)
-
-    shells_patched, ll_int = 0, bpy.data.collections.get("LL_P21_XRayInterior")
-    for ph in nokia.get("stack_nokias") or ():
-        if (sh := ph.get("shell")) is None or not sh.data: continue
-        if ll_int is not None and sh.name not in ll_int.objects: ll_int.objects.link(sh)
-        for slot in sh.material_slots:
-            if _splice_full_shell_xray(slot.material, f_x0, f_x1, tf): shells_patched += 1
-    non_xr_stack = [(f_st0, f_x0 - 1), (f_x1 + 1, tf)]
-    for i, ph in enumerate(nokia.get("stack_nokias") or (), start=1):
-        for k in ("steel", "pcb", "battery", "lcd", "lens"):
-            if (ob := ph.get(k)) is not None: _rekey_vis(ob, non_xr_stack, tf)
-        for suf in ("V4_Keypad2K", "V4_BezelEarpiece", "TopPowerBtn", "V5_AcrylicLens"):
-            if (ob := bpy.data.objects.get(f"P21_Stack_Nokia_{i}_{suf}")) is not None: _rekey_vis(ob, non_xr_stack, tf)
-
-    unclipped = 0
-    for m in bpy.data.materials:
-        if not (m and m.use_nodes and m.node_tree and m.name.startswith("Mat_P21_XRay_")): continue
-        for nd in m.node_tree.nodes:
-            if nd.type == "MAP_RANGE" and 0.020 <= float(nd.inputs["From Min"].default_value) <= 0.036 and float(nd.inputs["To Min"].default_value) > 0.9 and float(nd.inputs["To Max"].default_value) < 0.1:
-                nd.inputs["To Max"].default_value = 1.0; unclipped += 1
-            elif m.name in ("Mat_P21_XRay_NiMHBattery", "Mat_P21_XRay_SteelMidframe") and nd.type == "MIX" and getattr(nd, "data_type", "") == "RGBA" and nd.blend_type == "MIX":
-                c6, c7 = ((0.42, 0.43, 0.44, 1.0), (0.64, 0.65, 0.66, 1.0)) if "Battery" in m.name else ((0.76, 0.77, 0.79, 1.0), (0.90, 0.91, 0.92, 1.0))
-                if not nd.inputs[6].is_linked: nd.inputs[6].default_value = c6
-                if not nd.inputs[7].is_linked: nd.inputs[7].default_value = c7
-    for onm, sz in (("Hero_P21_XRay_SteelMidframe", 1.24), ("Hero_P21_XRay_GreenPCB", 1.24), ("Hero_P21_XRay_PCB_SMDs", 1.24), ("Hero_P21_XRay_NiMHBattery", 1.08)):
-        if (xo := bpy.data.objects.get(onm)) is not None: xo.scale = Vector((1.0, 1.0, sz))
-
-    if (bul := gun.get("bullet") or bpy.data.objects.get("Hero_P21_Bullet")) is not None:
-        _clear_kfs(bul, f_x0, f_x1, paths=("scale",)); _clear_kfs(bul, f_x0, f_x1, paths=("location",), array_idx=0)
-        for fr, sc, bx in ((f_x0 - 1, 1.38, 0.0), (f_x0, 1.60, 0.0045), (f_x1, 1.60, 0.0045), (f_x1 + 1, 1.0, 0.0)):
-            bul.scale = Vector((sc, sc, sc)); bul.keyframe_insert("scale", frame=fr); bul.location.x = bx; bul.keyframe_insert("location", index=0, frame=fr)
-        SA.set_fcurve_interp(bul, "CONSTANT", frames=[f_x0 - 1, f_x1], data_paths=("scale",))
-        if (ad := getattr(bul, "animation_data", None)) and ad.action:
-            for fc in SA.iter_action_fcurves(ad.action, getattr(ad, "action_slot", None)):
-                if fc.data_path == "location" and int(fc.array_index) == 0:
-                    for kp in fc.keyframe_points:
-                        if int(round(kp.co.x)) in (f_x0 - 1, f_x1): kp.interpolation = "CONSTANT"
-    for lnm, sz, mul in (("L_P21_XRayMicroKey", 0.14, 1.40), ("L_P21_XRaySteelFill", 0.13, 1.35), ("L_P21_XRayBulletRim", 0.06, 1.35)):
-        if (lx := bpy.data.objects.get(lnm)) is not None and lx.data:
-            if lx.data.type == "AREA": lx.data.size = sz
-            if lx.data.animation_data and lx.data.animation_data.action:
-                for fc in SA.iter_action_fcurves(lx.data.animation_data.action, getattr(lx.data.animation_data, "action_slot", None)):
-                    if fc.data_path == "energy":
-                        for kp in fc.keyframe_points: kp.co.y *= mul; kp.handle_left.y *= mul; kp.handle_right.y *= mul
-    return {"killed_lens": len(killed), "shells_xray": shells_patched, "unclipped_mats": unclipped, "bullet_xray_scale": 1.60}
+    td = P21V7.apply_p21_v7_solid_teardown(scene, col, C, nokia, gun, cam=cam)
+    return {"killed_lens": len(killed), **td}
 
 
 def _purge_all_blue_v6(scene: Any) -> dict[str, Any]:
@@ -299,7 +232,7 @@ def _build_shocking_headshot_finale_v6(scene: Any, col: Any, C: Any, hero: dict[
     scene.frame_set(f_shot); bpy.context.view_layer.update()
     _q = lambda bn: (rig.pose.bones[bn].rotation_quaternion.copy().normalized() if (rig and bn in rig.pose.bones and rig.pose.bones[bn].rotation_mode == "QUATERNION") else _Q_ID.copy())
     q_h0, q_nk1, q_nk2 = _q("head"), _q("neck01"), _q("neck02")
-    hs = V6CIN.build_shocking_headshot_twist(scene, col, rig, C.HERO_HEAD_CENTER, f_shot=f_shot, f_end=tf, cam=cam)
+    hs = V6CIN.build_shocking_headshot_twist(scene, col, rig, C.HERO_HEAD_CENTER, f_shot=f_shot, f_end=tf, cam=cam, keep_prop_below_m=0.07)
 
     # Restore QUATERNION mode on `head` (protects ALL f1..1345 acting!) and apply clean shock whiplash + FACS in 1344..1416
     if rig is not None and pb_h is not None:
@@ -327,16 +260,16 @@ def _build_shocking_headshot_finale_v6(scene: Any, col: Any, C: Any, hero: dict[
 
 
 def apply_p21_v6_upgrade(scene: Any, col: Any, C: Any, ctx: dict[str, Any], cam: Any = None) -> dict[str, Any]:
-    """Master S3-21 V6 Cinema Overhaul: head-shielded Nokias, full-shell X-ray, 0 blue, f/7.1 Bullet-Cam & shock headshot."""
+    """Master S3-21 V7 Cinema Overhaul: head-shielded Nokias, solid CNC teardown, 0 X-ray/blue, f/32 Bullet-Cam & shock headshot."""
     cam = cam or scene.camera; scene.frame_end = int(C.TOTAL_FRAMES)
     col_v6 = bpy.data.collections.get("P21_V6_Upgrade") or bpy.data.collections.new("P21_V6_Upgrade")
     if col_v6.name not in scene.collection.children: scene.collection.children.link(col_v6)
     h_st = _reposition_hero_behind_nokias_v6(scene, col_v6, C, ctx["hero"])
-    x_st = _upgrade_full_frame_nokia_xray_v6(scene, col_v6, C, ctx["nokia"], ctx["gun"])
     d_n = _lock_bulletcam_dof_v6(cam, C)
+    x_st = _upgrade_solid_cnc_teardown_v7(scene, col_v6, C, ctx["nokia"], ctx["gun"], cam=cam)
     hs_st = _build_shocking_headshot_finale_v6(scene, col_v6, C, ctx["hero"], cam)
     b_st = _purge_all_blue_v6(scene)
     aud = V6CIN.audit_v6_scene(scene, f_bulletcam=676, f_xray=842, f_headshot=int(C.EV["headshot_fire"]))
     scene.frame_end = int(C.TOTAL_FRAMES); scene.frame_set(1); bpy.context.view_layer.update()
-    print(f"[V6 S3-21 PASS={aud['passed']}] hero={h_st} | xray={x_st} | blue={b_st} | bcam_dof={d_n} | headshot={hs_st['bullet']} | audit={aud}", flush=True)
-    return {"hero": h_st, "xray": x_st, "blue": b_st, "bcam_dof_windows": d_n, "headshot": hs_st, "audit": aud}
+    print(f"[V7 S3-21 PASS={aud['passed']}] hero={h_st} | teardown={x_st} | blue={b_st} | bcam_dof={d_n} | headshot={hs_st['bullet']} | audit={aud}", flush=True)
+    return {"hero": h_st, "teardown": x_st, "blue": b_st, "bcam_dof_windows": d_n, "headshot": hs_st, "audit": aud}

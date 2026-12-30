@@ -4,6 +4,7 @@ from __future__ import annotations
 import sys, wave
 from pathlib import Path
 import numpy as np
+from scipy.signal import butter, sosfilt
 
 AUDIO_DIR = Path(__file__).resolve().parent
 EP_ROOT = AUDIO_DIR.parent
@@ -58,6 +59,8 @@ def _write_clean_wav(buf: np.ndarray, out_wav: Path, preserve_0ms: bool = False)
     """Write un-crushed float32 bus to PCM16 WAV (ZERO pre-master `tanh`!)."""
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     y = np.nan_to_num(buf.copy(), nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
+    if not preserve_0ms:
+        y = sosfilt(butter(2, 16500.0, btype="lowpass", fs=SR, output="sos"), y, axis=0).astype(np.float32)
     n_fi = int(round((0.0004 if preserve_0ms else 0.006) * SR))
     n_fo = int(round(0.120 * SR))
     y[:n_fi] *= np.linspace(0.0, 1.0, n_fi, dtype=np.float32)[:, None]
@@ -211,11 +214,11 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     # 10a. Sudden 4-layer 9mm gunshot (cold_open=True omits -14ms pre-click so there is ZERO telegraphing!)
     place_hollywood_gunshot_4layer(
         hero_buf, rev_buf, t_hs_fire, caliber="9mm", surface="poker_felt", cold_open=True,
-        seed=3, pan=-0.12, gain=0.92, room_key=ROOM, brass_delay_s=0.26,
+        seed=3, pan=-0.12, gain=0.84, room_key=ROOM, brass_delay_s=0.26,
     )
     # 10b. Supersonic bullet zip sweeping from off-screen muzzle directly into hero head (t_hs_fire+10ms -> t_hs_imp)
-    hs_zip = doppler_lpf_sweep(load_foley("bullet_whizz.wav", hp=420.0, dur=0.14, fade_in=0.0006), 18000.0, 1200.0, 14000.0, -0.52, 0.24, 1.24, 0.84)
-    mix_into_buffer(hero_buf, hs_zip, int(round((t_hs_fire + 0.010) * SR)), gain=0.62)
+    hs_zip = doppler_lpf_sweep(load_foley("bullet_whizz.wav", hp=420.0, dur=0.14, fade_in=0.0006), 14500.0, 1200.0, 12500.0, -0.52, 0.24, 1.24, 0.84)
+    mix_into_buffer(hero_buf, hs_zip, int(round((t_hs_fire + 0.010) * SR)), gain=0.52)
     place_spatial_cue(foley_buf, rev_buf, load_foley("bullet_cam_whoosh_0ms.wav", rate=1.28, bp=(520.0, 8800.0), dur=0.11, fade_in=0.0005), t_hs_fire + 0.014, gain=0.46, ndc_x=-0.30, dist_m=0.85, room_key=ROOM)
 
     # 10c. Sharp physical impact thwack locked to EV["headshot_impact"] = f1226 (20.433s)

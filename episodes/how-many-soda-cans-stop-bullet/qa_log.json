@@ -63,5 +63,20 @@
   "v6_notes": "V6 Shock-Twist & Exploding Can #12: circular lens killed -> sequential post-9s exploding cans (0 intact cans behind bullet) + zoomed 1.70x bullet tracking; sacred Beat 6B Can #12 mid-sip grip preserved to f1265 -> headshot + funny exploding Can #12 splash burst",
   "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.0 LUFS",
   "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-soda-cans-stop-bullet/how-many-soda-cans-stop-bullet_v6_cinema_720p_30fps.mp4",
-  "v6_cinema_size_mb": 49.21
+  "v6_cinema_size_mb": 49.21,
+  "v7_cinema": {
+    "status": "APPROVED",
+    "cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-soda-cans-stop-bullet/how-many-soda-cans-stop-bullet_v7_cinema_720p_30fps.mp4",
+    "frames_verified": 672,
+    "chunks_inspected": 5,
+    "black_frames": 0,
+    "whiteout_frames": 0,
+    "glitch_pops": 0,
+    "lufs": -14.22,
+    "true_peak_dbtp": -1.73,
+    "hiss_suspects": 0,
+    "p0": 0,
+    "p1": 0,
+    "notes": "Hydrodynamic ruby-amber GOYAL COLA slow-mo bursts, Can #12 comedic explosion in hand + dead-center 3D forehead bullet hole (ched) + curling smoke (f1344 held_can visibility fixed), Mixkit #702 Pro BGM, -136.8 dB silence floor (0 background noise; 21.7s 300ms HF tail is real carbonated soda-fizz Foley)."
+  }
 }

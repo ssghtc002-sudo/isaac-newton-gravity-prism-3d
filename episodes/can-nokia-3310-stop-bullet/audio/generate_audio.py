@@ -129,9 +129,9 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
         duration_s=C.DURATION_S,
         out_wav=MASTER_WAV,
         sfx_gain=0.84,
-        bgm_gain=0.22,
+        bgm_gain=0.38,
         voice_gain=1.15,
-        amb_bed=gen_sfx.AMB_WAV,
+        amb_bed=None,
         foley=gen_sfx.FOLEY_WAV,
         climax_sil=sil_win,
     )
@@ -148,9 +148,9 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     tp_aac = _measure_post_aac_tp(MASTER_WAV)
     v_audit = audit_voice_manifest_overlaps(V.MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not v_audit["passed"]:
-        raise RuntimeError(f"S3-21 V6 voice manifest audit failed: {v_audit['issues']}")
+        raise RuntimeError(f"S3-21 V7 voice manifest audit failed: {v_audit['issues']}")
     if not qa["passed"]:
-        raise RuntimeError(f"S3-21 V6 master audio QA failed: {qa['issues']} | metrics={qa}")
+        raise RuntimeError(f"S3-21 V7 master audio QA failed: {qa['issues']} | metrics={qa}")
     if tp_aac > -1.50:
         raise RuntimeError(f"Post-AAC 320k true peak out of spec: {tp_aac:.2f} dBTP > -1.50 dBTP")
     if m.get("bgm_silence_peak", 1.0) != 0.0:
@@ -159,7 +159,7 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     m.update(qa)
     m["tp_aac_dbtp"] = tp_aac
     print(
-        f"[MasterP21-V6] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
+        f"[MasterP21-V7] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
         f"LUFS={qa['lufs']:.2f} | TP={qa['tp_dbtp']:.2f} dBTP (AAC320={tp_aac:.2f}) | LRA={qa['lra_lu']:.2f} LU | "
         f"DC={qa['dc_offset']:.2e} | Corr={qa['stereo_corr']:+.3f} (min200ms={qa['min_corr_200ms']:+.3f}) | "
         f"SilMax={qa['silence_max']:.5f} (BGM={m['bgm_silence_ms']:.0f}ms/{m['bgm_silence_peak']:.5f}) | "
@@ -174,9 +174,9 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build S3-21 V6 cinema audio stems & mastered 48kHz WAV (23.60s).")
+    ap = argparse.ArgumentParser(description="Build S3-21 V7 Pro Mixkit cinema audio stems & mastered 48kHz WAV (23.60s).")
     ap.add_argument("--rebuild-all", action="store_true", help="Force rebuild BGM OGG + SFX + master.")
-    ap.add_argument("--sfx-only", action="store_true", help="Rebuild SFX/Foley/Ambience stems only (preserves current V6 VO & BGM).")
+    ap.add_argument("--sfx-only", action="store_true", help="Rebuild SFX/Foley + V7 BGM stems (preserves current VO & manifest).")
     ap.add_argument("--resynth-voice", action="store_true", help="Explicitly re-synthesize VO & regenerate voice_manifest.json + subtitles.")
     ap.add_argument("--mix-only", action="store_true", help="Skip stem generation and run master mix only.")
     ap.add_argument("--keep-stems", action="store_true", help="Keep temporary *_stem.wav files after mastering.")
@@ -185,7 +185,7 @@ def main() -> None:
     if args.sfx_only:
         gen_sfx.generate_sfx()
         _ensure_voice_current_manifest()
-        if not gen_bgm.BGM_WAV.is_file():
+        if not gen_bgm.BGM_WAV.is_file() or not gen_bgm.CACHE_OGG.is_file():
             gen_bgm.generate_bgm()
     elif not args.mix_only:
         if args.resynth_voice or not _manifest_matches_contract():

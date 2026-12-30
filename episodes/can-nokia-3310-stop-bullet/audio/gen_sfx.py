@@ -61,18 +61,9 @@ def _place_rev_foley(buf: np.ndarray, name: str, t_s: float, gain: float, rate: 
 
 
 def _build_workshop_ambience(dur_s: float, climax_sil: tuple[float, float]) -> np.ndarray:
-    """Continuous stereo `room_tone_workshop_loop.wav` bed (-29.0 LUFS gaps, vocal-pocket dipped, climax-zeroed)."""
-    n_tot = int(round(float(dur_s) * SR))
-    bed = np.zeros((n_tot, 2), dtype=np.float32)
-    place_bed(bed, "room_tone_workshop_loop.wav", 0.0, float(dur_s), gain=1.0, lo=75.0, hi=3600.0, fade_s=0.10, xfade_s=0.28, rate=1.0)
-    bed = sosfilt(butter(2, 28.0, btype="highpass", fs=SR, output="sos"), bed, axis=0).astype(np.float32)
-    bed -= 0.29 * sosfilt(butter(2, [300.0, 3400.0], btype="bandpass", fs=SR, output="sos"), bed, axis=0).astype(np.float32)
-    bed *= float(10.0 ** (-29.0 / 20.0)) / float(np.sqrt(np.mean(bed ** 2) + 1e-12))
-    fi, fo = min(n_tot // 6, int(0.10 * SR)), min(n_tot // 6, int(0.14 * SR))
-    bed[:fi] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)[:, None]
-    bed[-fo:] *= np.linspace(1.0, 0.0, fo, dtype=np.float32)[:, None]
-    zero_silence_window(bed, climax_sil[0], climax_sil[1], fade_out_ms=12.0, fade_in_ms=6.0, sr=SR)
-    return bed.astype(np.float32)
+    """V7 Zero Background Noise: return pure digital zeros (ZERO `room_tone_workshop_loop.wav`)."""
+    del climax_sil
+    return np.zeros((int(round(float(dur_s) * SR)), 2), dtype=np.float32)
 
 
 def _write_clean_wav(buf: np.ndarray, out_wav: Path, preserve_0ms: bool = False) -> float:

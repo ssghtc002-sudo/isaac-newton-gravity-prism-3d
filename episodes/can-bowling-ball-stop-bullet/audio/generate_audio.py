@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""generate_audio.py — S3-15 V5 Broadcast 4-Bus Cinema Audio Orchestrator & <2s QA Gate (<= 220 lines)."""
+"""generate_audio.py — S3-15 V7 Pro Broadcast 4-Bus Cinema Audio Orchestrator & <2s QA Gate (<= 220 lines)."""
 from __future__ import annotations
 
 import argparse, json, subprocess, sys, tempfile
@@ -68,25 +68,40 @@ def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
     return out
 
 
+def _manifest_matches_contract() -> bool:
+    if not V.MANIFEST_JSON.is_file():
+        return False
+    try:
+        m = json.loads(V.MANIFEST_JSON.read_text(encoding="utf-8"))
+        return (
+            int(m.get("total_frames", -1)) == V.TOTAL_FRAMES
+            and abs(float(m.get("duration_s", -1.0)) - float(V.DURATION_S)) < 1e-3
+            and len(m.get("lines") or ()) == len(V.VOICE_SEGMENTS)
+        )
+    except Exception:
+        return False
+
+
 def _ensure_voice_preserving_manifest() -> Path:
-    """Ensure `voice_stem.wav` exists & matches current `V.TOTAL_FRAMES` and trimmed segment count."""
-    if V.VOICE_WAV.is_file() and V.MANIFEST_JSON.is_file():
-        try:
-            m = json.loads(V.MANIFEST_JSON.read_text(encoding="utf-8"))
-            if int(m.get("total_frames", -1)) == V.TOTAL_FRAMES and len(m.get("lines") or ()) == len(V.VOICE_SEGMENTS):
-                return V.VOICE_WAV
-        except Exception:
-            pass
-    V.generate_voice()
+    """Ensure `voice_stem.wav` exists while preserving approved `voice_manifest.json` byte-for-byte."""
+    if V.VOICE_WAV.is_file() and _manifest_matches_contract():
+        return V.VOICE_WAV
+    if _manifest_matches_contract():
+        saved = V.MANIFEST_JSON.read_bytes()
+        V.generate_voice()
+        V.MANIFEST_JSON.write_bytes(saved)
+    else:
+        V.generate_voice()
+        gen_subtitles.generate_subtitles()
     return V.VOICE_WAV
 
 
 def master_mix(keep_stems: bool = False) -> dict[str, float]:
-    """Run V5 4-bus cinema master + <2s `audit_master_audio()` broadcast QA gate."""
+    """Run V7 4-bus cinema master + <2s `audit_master_audio()` broadcast QA gate."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     sfx_audit = audit_sfx_script(AUDIO_DIR / "gen_sfx.py")
     if not sfx_audit["passed"]:
-        raise RuntimeError(f"S3-15 V5 SFX real-Foley audit failed: {sfx_audit['issues']}")
+        raise RuntimeError(f"S3-15 V7 SFX real-Foley audit failed: {sfx_audit['issues']}")
 
     t_sil0 = float(V.EV.get("bgm_silence_start", 1044)) / float(V.FPS)
     t_exp = float(V.EV.get("ball_explode", 1056)) / float(V.FPS)
@@ -103,9 +118,9 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
         duration_s=V.DURATION_S,
         out_wav=MASTER_WAV,
         sfx_gain=0.86,
-        bgm_gain=0.22,
+        bgm_gain=0.38,
         voice_gain=1.15,
-        amb_bed=gen_sfx.AMB_WAV,
+        amb_bed=None,
         foley=gen_sfx.FOLEY_WAV,
         climax_sil=sil_win,
     )
@@ -121,15 +136,15 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     )
     v_audit = audit_voice_manifest_overlaps(V.MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not v_audit["passed"]:
-        raise RuntimeError(f"S3-15 V5 voice manifest audit failed: {v_audit['issues']}")
+        raise RuntimeError(f"S3-15 V7 voice manifest audit failed: {v_audit['issues']}")
     if not qa["passed"]:
-        raise RuntimeError(f"S3-15 V5 master audio QA failed: {qa['issues']} | metrics={qa}")
+        raise RuntimeError(f"S3-15 V7 master audio QA failed: {qa['issues']} | metrics={qa}")
     if m.get("bgm_silence_peak", 1.0) != 0.0:
         raise RuntimeError(f"BGM 300ms silence window non-zero: {m.get('bgm_silence_peak'):.6f}")
 
     m.update(qa)
     print(
-        f"[MasterP15-V5] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
+        f"[MasterP15-V7] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
         f"LUFS={qa['lufs']:.2f} | TP={qa['tp_dbtp']:.2f} dBTP | LRA={qa['lra_lu']:.2f} LU | "
         f"DC={qa['dc_offset']:.2e} | Corr={qa['stereo_corr']:+.3f} (min200ms={qa['min_corr_200ms']:+.3f}) | "
         f"SilMax={qa['silence_max']:.5f} (BGM={m['bgm_silence_ms']:.0f}ms/{m['bgm_silence_peak']:.5f}) | "
@@ -143,9 +158,9 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build S3-15 V5 cinema audio stems & mastered 48kHz WAV.")
+    ap = argparse.ArgumentParser(description="Build S3-15 V7 Pro cinema audio stems & mastered 48kHz WAV.")
     ap.add_argument("--rebuild-all", action="store_true", help="Force rebuild BGM OGG + SFX + master (preserves approved VO timing).")
-    ap.add_argument("--sfx-only", action="store_true", help="Rebuild SFX/Foley/Ambience stems only (preserves VO & BGM).")
+    ap.add_argument("--sfx-only", action="store_true", help="Rebuild SFX/Foley & V7 BGM stems only (preserves approved VO manifest).")
     ap.add_argument("--resynth-voice", action="store_true", help="Explicitly re-synthesize VO & regenerate voice_manifest.json + subtitles.")
     ap.add_argument("--mix-only", action="store_true", help="Skip stem generation and run master mix only.")
     ap.add_argument("--keep-stems", action="store_true", help="Keep temporary *_stem.wav files after mastering.")
@@ -154,7 +169,7 @@ def main() -> None:
     if args.sfx_only:
         gen_sfx.generate_sfx()
         _ensure_voice_preserving_manifest()
-        if not gen_bgm.BGM_WAV.is_file():
+        if not gen_bgm.BGM_WAV.is_file() or not gen_bgm.CACHE_OGG.is_file():
             gen_bgm.generate_bgm()
     elif not args.mix_only:
         if args.resynth_voice:

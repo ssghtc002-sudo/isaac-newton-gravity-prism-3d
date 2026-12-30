@@ -262,15 +262,15 @@ def _coerce_stem(stem: np.ndarray | str | Path | None, n_tot: int) -> np.ndarray
 def master_zackd_mix(
     voice: np.ndarray | str | Path, sfx: np.ndarray | str | Path, bgm: np.ndarray | str | Path,
     ev_dict: Mapping[str, float | int] | None, fps: int, duration_s: float, out_wav: str | Path,
-    sfx_gain: float = 0.56, bgm_gain: float = 0.22, voice_gain: float = 1.15, sfx_speech_duck_db: float = -7.5,
+    sfx_gain: float = 0.56, bgm_gain: float = 0.36, voice_gain: float = 1.15, sfx_speech_duck_db: float = -7.5,
     amb_bed: np.ndarray | str | Path | None = None, foley: np.ndarray | str | Path | None = None,
-    climax_sil: tuple[float, float] | None = None,
+    climax_sil: tuple[float, float] | None = None, allow_amb_bed: bool = False,
 ) -> dict[str, float]:
     """V5 4-Bus Cinema Master: LR4 VO carve, mobile bass, BS.1770-4 -14.0 LUFS, -1.80 dBTP limiter & silence lock."""
     out_path, n_tot = Path(out_wav), int(round(float(duration_s) * SR))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     v_arr, s_arr, b_arr = _coerce_stem(voice, n_tot), _coerce_stem(sfx, n_tot), _coerce_stem(bgm, n_tot)
-    f_arr = (_coerce_stem(foley, n_tot) + _coerce_stem(amb_bed, n_tot)).astype(np.float32)
+    f_arr = (_coerce_stem(foley, n_tot) + (_coerce_stem(amb_bed, n_tot) if allow_amb_bed else 0.0)).astype(np.float32)
     s0 = s1 = 0; bgm_sil_pk = 0.0
     if ev_dict and "bgm_silence_start" in ev_dict and "bgm_resume" in ev_dict:
         s0, s1 = max(0, min(n_tot, int(round((float(ev_dict["bgm_silence_start"]) / float(fps)) * SR)))), max(0, min(n_tot, int(round((float(ev_dict["bgm_resume"]) / float(fps)) * SR))))
@@ -288,7 +288,7 @@ def master_zackd_mix(
     s_lo, s_mid, s_hi = lr4_split3(s_arr, SR); f_lo, f_mid, f_hi = lr4_split3(f_arr, SR); b_lo, b_mid, b_hi = lr4_split3(b_arr, SR)
     s_carved = s_lo + s_mid * (1.0 - act * (1.0 - 10.0 ** (-4.5 / 20.0))) + s_hi
     f_out = (f_lo + f_mid * (1.0 - act * (1.0 - 10.0 ** (-6.0 / 20.0))) + f_hi) * (1.0 - act * (1.0 - 10.0 ** (-3.0 / 20.0)))
-    b_out = (b_lo + b_mid * (1.0 - act * (1.0 - 10.0 ** (-7.0 / 20.0))) + b_hi) * (1.0 - act * (1.0 - 10.0 ** (-3.5 / 20.0))) * min(float(bgm_gain), 0.28)
+    b_out = (b_lo + b_mid * (1.0 - act * (1.0 - 10.0 ** (-5.0 / 20.0))) + b_hi) * (1.0 - act * (1.0 - 10.0 ** (-2.0 / 20.0))) * min(float(bgm_gain), 0.48)
     if s1 > s0: b_out[s0:s1] = 0.0
 
     sp_mask, gap_w = (act[:, 0] >= 0.25), np.clip((0.25 - act) / 0.18, 0.0, 1.0).astype(np.float32)

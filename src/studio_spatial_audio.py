@@ -158,12 +158,16 @@ def convolve_room_bus(rev_buf: np.ndarray, room_key: str = "bedroom", sr: int = 
 def build_room_ambience_bed(
     room_key: str, dur_s: float, climax_sil: tuple[float, float] | None = None,
     sr: int = SR, episode_samples_dir: str | Path | None = None, target_lufs: float | None = None,
+    enabled: bool = False,
 ) -> np.ndarray:
-    """Build continuous true-stereo room-tone bed (`-29.5 LUFS` gaps, vocal-pocket dipped, climax-zeroed)."""
+    """Build continuous true-stereo room-tone bed (disabled by default -> pure digital silence)."""
+    n_tot = int(round(float(dur_s) * sr))
+    if not enabled:
+        return np.zeros((n_tot, 2), dtype=np.float32)
     from studio_sfx_engine import load_foley, resolve_foley_path
 
     prim, fallbacks, bp_hz, def_lufs = ROOM_AMBIENCE_SPECS.get(str(room_key).strip().lower(), ROOM_AMBIENCE_SPECS["bedroom"])
-    n_tot, clip = int(round(float(dur_s) * sr)), None
+    clip = None
     try:
         resolve_foley_path(prim, episode_samples_dir=episode_samples_dir)
         clip = load_foley(prim, bp=bp_hz, fade_in=0.02, fade_out=0.02, episode_samples_dir=episode_samples_dir, auto_trim=False)

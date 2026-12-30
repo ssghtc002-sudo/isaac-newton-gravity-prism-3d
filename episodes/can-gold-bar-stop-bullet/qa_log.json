@@ -58,5 +58,20 @@
   "v6_notes": "V6 Shock-Twist & Single Gold Bar: second steel bar removed (single 400 oz gold bar only); zero blue; f/36 razor-sharp Bullet-Cam; full-shell 24K metallic FCC gold lattice X-ray; headshot twist finale",
   "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.0 LUFS",
   "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-gold-bar-stop-bullet/can-gold-bar-stop-bullet_v6_cinema_720p_30fps.mp4",
-  "v6_cinema_size_mb": 24.55
+  "v6_cinema_size_mb": 24.55,
+  "v7_cinema": {
+    "status": "APPROVED",
+    "cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-gold-bar-stop-bullet/can-gold-bar-stop-bullet_v7_cinema_720p_30fps.mp4",
+    "frames_verified": 606,
+    "chunks_inspected": 5,
+    "black_frames": 0,
+    "whiteout_frames": 0,
+    "glitch_pops": 0,
+    "lufs": -13.81,
+    "true_peak_dbtp": -1.75,
+    "hiss_suspects": 0,
+    "p0": 0,
+    "p1": 0,
+    "notes": "Single GOYAL S MO 999.9 gold bar + clay-peel crater + atomic density lattice dead-stop, real see-through 3D forehead bullet hole (ched) revealing golden vault door behind head + curling smoke, Mixkit #357 Pro BGM, 0% noise."
+  }
 }

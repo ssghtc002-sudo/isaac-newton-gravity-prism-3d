@@ -24,8 +24,6 @@ from studio_sfx_engine import (  # noqa: E402
     vary_foley,
 )
 from studio_spatial_audio import (  # noqa: E402
-    ROOM_AMBIENCE_SPECS,
-    build_room_ambience_bed,
     convolve_room_bus,
     doppler_lpf_sweep,
     place_spatial_cue,
@@ -37,8 +35,7 @@ from studio_spatial_audio import (  # noqa: E402
 OUT_DIR = AUDIO_DIR / "output"
 SFX_WAV = OUT_DIR / "sfx_stem.wav"
 FOLEY_WAV = OUT_DIR / "foley_stem.wav"
-AMB_WAV = OUT_DIR / "amb_stem.wav"
-ROOM = "outdoor_range"  # Open-range FDN: RT60 0.78s, 32ms pre-delay, room_tone_outdoor_loop
+ROOM = "outdoor_range"  # Open-range FDN: RT60 0.78s, 32ms pre-delay (ZERO room-tone/ambience noise)
 
 # Exact V6 slow-mo silica-geyser frame
 SILICA_GEYSER_1_F = 524
@@ -86,14 +83,8 @@ def _write_clean_wav(buf: np.ndarray, out_wav: Path, preserve_0ms: bool = False)
 
 
 def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
-    """Build S3-17 V6 Hero SFX, Foley + Open-Range FDN (RT60=0.78s, 32ms), and Outdoor Range Ambience stems."""
+    """Build S3-17 V7 Hero SFX & Foley + Open-Range FDN (RT60=0.78s, 32ms; ZERO room-tone/ambience noise)."""
     set_episode_samples_dir(AUDIO_DIR / "samples")
-    ROOM_AMBIENCE_SPECS[ROOM] = (
-        "room_tone_outdoor_loop.wav",
-        (("wind_rush_freefall.wav", 0.72, 0.70), ("debris_fall_dirt.wav", 0.40, 0.30)),
-        (90.0, 4800.0),
-        -28.5,
-    )
     n_tot = int(round(C.DURATION_S * SR))
     hero_buf = np.zeros((n_tot, 2), dtype=np.float32)
     foley_buf = np.zeros((n_tot, 2), dtype=np.float32)
@@ -150,8 +141,7 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_spatial_cue(hero_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.88, lp=680.0, dur=0.22, fade_in=0.0006), t_ent + 0.004, gain=0.76, ndc_x=ndc_en, dist_m=dist_en, room_key=ROOM)
 
     # 5. BEATS 3 & 4: X-RAY QUARTZ FRICTION CHAINS & 4.9-INCH DEAD STOP (f541..858, 0% REVERB, +3dB@120Hz PROXIMITY!)
-    t_xr0, t_xr1, t_stp = _t("xray_start"), _t("xray_end"), _t("bullet_stop")
-    place_bed(foley_buf, "underwater_rumble.wav", t_xr0, t_xr1, gain=0.042, lo=38.0, hi=155.0, fade_s=0.16, rate=0.78)
+    t_xr0, t_stp = _t("xray_start"), _t("bullet_stop")
     place_bed(foley_buf, "sand_pour_granular_loop.wav", t_xr0, t_stp + 0.12, gain=0.055, lo=480.0, hi=4800.0, fade_s=0.18, rate=0.92)
     xr_grit = load_foley("concrete_crush.wav", bp=(480.0, 4400.0), dur=0.12, fade_in=0.001)
     xr_sand = load_foley("sand_pour_granular_loop.wav", bp=(650.0, 5200.0), dur=0.14, fade_in=0.002, auto_trim=False)
@@ -223,17 +213,15 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_spatial_cue(foley_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.72, lp=360.0, dur=0.30, fade_in=0.002), t_hs_exit + 0.30, gain=0.58, ndc_x=ndc_hi, dist_m=dist_hi, room_key=ROOM)
     place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=0.78, lp=1400.0, dur=0.28, fade_in=0.006), t_hs_exit + 0.32, gain=0.32, ndc_x=ndc_hi, dist_m=dist_hi, room_key=ROOM)
 
-    # 9. UNIFIED OPEN-RANGE FDN (RT60=0.78s, 32ms pre-delay) + OUTDOOR RANGE AMBIENCE + EXACT 300ms SILENCE LOCK
+    # 9. UNIFIED OPEN-RANGE FDN (RT60=0.78s, 32ms pre-delay) + EXACT 300ms SILENCE LOCK (ZERO room-tone/ambience)
     wet_room = convolve_room_bus(rev_buf, room_key=ROOM, sr=SR, climax_sil=sil_win)
     foley_buf = (foley_buf + wet_room).astype(np.float32)
     zero_silence_window(hero_buf, sil_win[0], sil_win[1], fade_out_ms=10.0, fade_in_ms=1.0, sr=SR)
     zero_silence_window(foley_buf, sil_win[0], sil_win[1], fade_out_ms=10.0, fade_in_ms=1.0, sr=SR)
-    amb_buf = build_room_ambience_bed(ROOM, C.DURATION_S, climax_sil=sil_win, sr=SR, episode_samples_dir=AUDIO_DIR / "samples")
 
     pk_h = _write_clean_wav(hero_buf, out_wav, preserve_0ms=True)
     pk_f = _write_clean_wav(foley_buf, FOLEY_WAV, preserve_0ms=False)
-    pk_a = _write_clean_wav(amb_buf, AMB_WAV, preserve_0ms=False)
-    print(f"[gen_sfx] S3-17 V6 Real CC0 Foley + Shock Headshot ({C.DURATION_S:.2f}s) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
+    print(f"[gen_sfx] S3-17 V7 Real CC0 Foley + Shock Headshot (ZERO amb, {C.DURATION_S:.2f}s) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f})", flush=True)
     return out_wav
 
 

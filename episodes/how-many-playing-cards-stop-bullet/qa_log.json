@@ -64,5 +64,20 @@
   "v6_notes": "V6 Shock-Twist & Forehead Card Stack: Act 1 forehead-strapped card headshot -> zero-blue rewind -> clamped 8-deck stack in front of head -> circular lens killed -> full-shell 8-deck card X-ray teardown -> stray stopped bullet pruned at f1222..1296 -> non-gore supersonic headshot twist finale (-14.07 LUFS)",
   "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.07 LUFS",
   "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-playing-cards-stop-bullet/how-many-playing-cards-stop-bullet_v6_cinema_720p_30fps.mp4",
-  "v6_cinema_size_mb": 18.82
+  "v6_cinema_size_mb": 18.82,
+  "v7_cinema": {
+    "status": "APPROVED",
+    "cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-playing-cards-stop-bullet/how-many-playing-cards-stop-bullet_v7_cinema_720p_30fps.mp4",
+    "frames_verified": 648,
+    "chunks_inspected": 5,
+    "black_frames": 0,
+    "whiteout_frames": 0,
+    "glitch_pops": 0,
+    "lufs": -13.99,
+    "true_peak_dbtp": -1.68,
+    "hiss_suspects": 0,
+    "p0": 0,
+    "p1": 0,
+    "notes": "Collinear Act-1 bullet ray (0.057mm err, 0 cut blur @f75), dead-center 3D forehead bullet hole (ched) + curling smoke, Mixkit #841 Pro YouTube BGM, 0% room-tone noise."
+  }
 }

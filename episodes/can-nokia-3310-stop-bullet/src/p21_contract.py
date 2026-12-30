@@ -286,12 +286,12 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return _lin_cam((ff - 543.0) / 99.0, (0.76, -0.84, 1.34), (0.70, -0.78, 1.32), (-0.01, 0.13, 1.135), (-0.01, 0.12, 1.135), 35.0, 37.0, 7.1, 7.1, (0.0, 0.12, 1.14), orb=(8.0, 0.14, 0.020))
     if ff <= 708.0:  # 4A: Shot-2 crisp f646/648 Glock fire -> 10f whip -> 31mm Bullet-Cam @ f/7.1 (stack+head sharp!)
         return SBC.v38_shot2_cam_blend(ff, (0.66, -1.74, Z_LINE + 0.020), (0.0, -1.355, Z_LINE - 0.020), 42.0, 11.0, _bullet_mid_at, EV["shot2_fire"], f_whip_delay=6, whip_frames=10, lens_bc=31.0, fstop_bc=7.1, side_off=0.049, back_off=0.172, up_off=0.018)
-    if ff <= 832.0:  # 4B: Centered +X X-ray keeping ALL 4 Nokias unclipped inside |NDC X|<=0.85 outside bezel
+    if ff <= 832.0:  # 4B: Centered +X solid CNC teardown keeping ALL 4 Nokias unclipped inside |NDC X|<=0.85
         u = (ff - 709.0) / 123.0; d_x, lens_mm = _lerp(1.12, 0.92, u), _lerp(108.5, 109.5, u)
-        return ((d_x, by, Z_LINE - 0.006), (0.0, by, Z_LINE - 0.006), lens_mm, _lerp(22.0, 23.0, u), d_x, 0.0)
-    if ff <= 988.0:  # 4C: Centered +X X-ray on steel mid-frames + damped steel_frame_hit shake (f842)
+        return ((d_x, by, Z_LINE - 0.006), (0.0, by, Z_LINE - 0.006), lens_mm, 16.0, d_x, 0.0)
+    if ff <= 988.0:  # 4C: Centered +X solid CNC teardown on steel mid-frames + damped steel_frame_hit shake (f842)
         u = (ff - 833.0) / 155.0; d_x, lens_mm = _lerp(0.92, 0.86, u), _lerp(109.5, 110.5, u)
-        return _with_shakes(ff, ((d_x, by, Z_LINE - 0.005), (0.0, by, Z_LINE - 0.005), lens_mm, _lerp(23.0, 24.0, u), d_x, 0.0))
+        return _with_shakes(ff, ((d_x, by, Z_LINE - 0.005), (0.0, by, Z_LINE - 0.005), lens_mm, 16.0, d_x, 0.0))
     if ff <= 1146.0:  # 5: Side-3/4 orbital macro across Phone #3-#4 gap + damped bullet_stop shake (f1110)
         return _with_shakes(ff, _lin_cam((ff - 989.0) / 157.0, (0.42, 0.140, 1.164), (0.38, 0.120, 1.158), (0.0, 0.024, 1.112), (0.0, 0.026, 1.112), 50.0, 54.0, 16.0, 20.0, (0.0, Y_BULLET_STOP, Z_LINE), orb=(8.0, 0.14, 0.018)))
     if ff <= 1224.0:  # 6A: Sweeping front-3/4 reveal as hero opens vice & lifts untouched Phone #4 clear

@@ -18,7 +18,7 @@ _EP_SRC = Path(__file__).resolve().parent
 for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
     if _p.exists() and str(_p) not in sys.path: sys.path.insert(0, str(_p))
 
-import goyal_hero_rig_facs as hero_facs, p20_cards_and_clamp as P20C, p20_hero_acting as HACT  # noqa: E402
+import goyal_hero_rig_facs as hero_facs, p20_cards_and_clamp as P20C, p20_hero_acting as HACT, p20_v6_act1_ray as V6RAY  # noqa: E402
 import studio_animation as SA, studio_v6_cinema as V6C, studio_v6_headshot as V6H  # noqa: E402
 
 _PERM_HIDE_HERO = ("short04", "eyebrow002", "eyelashes01", "whiteundershirt", "undershirt", "shirtpockets")
@@ -50,13 +50,6 @@ def _prune_range(id_obj: Any, f_lo: int, f_hi: int, paths: tuple[str, ...] | Non
             if float(f_lo) - 0.1 <= float(fc.keyframe_points[i].co.x) <= float(f_hi) + 0.1:
                 fc.keyframe_points.remove(fc.keyframe_points[i], fast=True)
         fc.update()
-
-
-def _mk_cone(col: Any, nm: str, mat: Any, loc: Vector, q: Quaternion, r1: float, r2: float, dp: float, segs: int, cap: bool, shadow: bool) -> Any:
-    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=cap, cap_tris=False, segments=segs, radius1=r1, radius2=r2, depth=dp)
-    me = bpy.data.meshes.new(f"Mesh_{nm}"); me.materials.append(mat); bm.to_mesh(me); bm.free()
-    ob = bpy.data.objects.new(nm, me); ob.location, ob.rotation_mode, ob.rotation_quaternion, ob.visible_shadow = loc, "QUATERNION", q, shadow
-    col.objects.link(ob); return ob
 
 
 def _purge_blue_and_legacy(scene: Any) -> dict[str, Any]:
@@ -159,13 +152,16 @@ def _upgrade_beat4b_full_shell_xray(C: Any, cards_info: dict[str, Any], gun_info
     return {"xray_cards": patched_c, "xray_clamp": patched_m, "unclipped_masks": unclipped}
 
 
-def _build_act1_head_card_and_headshot(scene: Any, col: Any, C: Any, hero_info: dict[str, Any], gun_info: dict[str, Any]) -> dict[str, Any]:
-    """Act 1 (`f22..166`): Mount poker deck directly on Goyal's forehead + route Shot 1 straight through deck & head."""
+def _build_act1_head_card_and_headshot(scene: Any, col: Any, C: Any, hero_info: dict[str, Any], gun_info: dict[str, Any], cam: Any = None) -> dict[str, Any]:
+    """Act 1 (`f1..166`): Mount poker deck directly on Goyal's forehead + collinear ray through deck & head."""
     rig, tf, f_hit, f_end = hero_info["rig"], int(C.TOTAL_FRAMES), int(C.EV["deck1_hit"]), int(C.BEATS["1B_POCKET_DECK_SHRED"][1])
     hw, hh, thk, cr = float(C.CARD_HALF_X), float(C.CARD_HALF_Z), float(C.DECK_THICK_LOOSE), float(C.CARD_CORNER_R)
-    scene.frame_set(90); bpy.context.view_layer.update(); hb = rig.pose.bones.get("head")
-    head0 = (rig.matrix_world @ hb.head.lerp(hb.tail, 0.50)) if hb else Vector(C.HERO_HEAD_CENTER)
-    fh_pos0 = Vector((head0.x, head0.y - 0.122, head0.z + 0.018))
+    scene.frame_set(f_hit); bpy.context.view_layer.update(); hb = rig.pose.bones.get("head")
+    if hb:
+        q_r0 = ((rig.matrix_world @ hb.matrix).to_3x3().normalized() @ rig.data.bones["head"].matrix_local.to_3x3().inverted()).to_quaternion()
+        fh_pos0 = (rig.matrix_world @ hb.head.lerp(hb.tail, 0.50)) + q_r0 @ Vector((0.0, -0.122, 0.018))
+    else:
+        q_r0, fh_pos0 = Quaternion((1.0, 0.0, 0.0, 0.0)), Vector(C.HERO_HEAD_CENTER) + Vector((0.0, -0.122, 0.018))
     hc_root = bpy.data.objects.new("V6_HeadCard_Root", None); hc_root.empty_display_type, hc_root.empty_display_size = "PLAIN_AXES", 0.02; col.objects.link(hc_root)
     m_band = bpy.data.materials.get("Mat_P20_V6_Headband") or bpy.data.materials.new("Mat_P20_V6_Headband"); m_band.use_nodes = True
     bs_b = next(n for n in m_band.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); bs_b.inputs["Base Color"].default_value, bs_b.inputs["Roughness"].default_value = (0.018, 0.018, 0.022, 1.0), 0.84
@@ -185,7 +181,7 @@ def _build_act1_head_card_and_headshot(scene: Any, col: Any, C: Any, hero_info: 
     for fr, val in ((22, 0.0), (f_hit - 2, 0.0), (f_hit, 0.88), (f_hit + 3, 1.0), (f_end, 1.0)): hc_sk.value = val; hc_sk.keyframe_insert("value", frame=fr)
     SA.set_fcurve_interp(hc_deck.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED")
     hc_crater = P20C._add_torn_crater_collar("V6_HeadCard_Crater", hc_root, col, {"scorch": m_sc, "torn_paper": m_tp, "back": m_bk}, f_hit, f_end, tf, (0.0, 0.0, 0.0), 0.5 * thk, 7.3, entry_only=False)
-    for fr in (22, 74, 75, 97, 126, 132, 136, 140, 148, 154, 166):
+    for fr in (22, 74, 75, 97, 126, 132, 135, 142, 152, 166):
         scene.frame_set(fr); bpy.context.view_layer.update()
         if hb:
             q_r = ((rig.matrix_world @ hb.matrix).to_3x3().normalized() @ rig.data.bones["head"].matrix_local.to_3x3().inverted()).to_quaternion()
@@ -211,33 +207,8 @@ def _build_act1_head_card_and_headshot(scene: Any, col: Any, C: Any, hero_info: 
             sh.location, sh.rotation_euler = fh_pos0 + vel * dg + Vector((0.0, 0.0, -0.5 * 3.8 * t * t)), Euler((ang + 14.0 * t, ang * 1.3 + 11.0 * t, ang * 0.7 + 9.0 * t), "XYZ")
             sh.keyframe_insert("location", frame=fr); sh.keyframe_insert("rotation_euler", frame=fr)
         SA.set_fcurve_interp(sh, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(sh, [(f_hit, f_end)], total_frames=tf)
-    bul = (gun_info.get("bullet") if isinstance(gun_info, dict) else None) or bpy.data.objects.get("Hero_P20_Bullet")
-    trk = (gun_info.get("bullet_tracker") if isinstance(gun_info, dict) else None) or bpy.data.objects.get("VFX_P20_BulletTrackRoot")
-    y_fh, z_fh = float(fh_pos0.y), float(fh_pos0.z)
-    b1b_pts = ((75, 0.420), (105, 0.755), (126, 0.985), (130, 1.032), (132, y_fh), (135, y_fh + 0.048), (138, y_fh + 0.125), (142, y_fh + 0.228), (152, y_fh + 0.480), (166, y_fh + 0.800))
-    for ob, do_sc in ((bul, True), (trk, False)):
-        if ob is None: continue
-        _prune_range(ob, 75, f_end, ("location", "scale") if do_sc else ("location",))
-        for fr, yv in b1b_pts:
-            ob.location = Vector((fh_pos0.x, yv, z_fh)); ob.keyframe_insert("location", frame=fr)
-            if do_sc: ob.scale = Vector((1.55, 1.55, 1.55)); ob.keyframe_insert("scale", frame=fr)
-        SA.set_fcurve_interp(ob, "CONSTANT", frames=(74, f_end))
-    m_ring, m_wake = V6H._make_shock_mat("Mat_V6_Act1HeadShock", (1.0, 0.94, 0.84), 0.25, 1.5), V6H._make_shock_mat("Mat_V6_Act1HeadWake", (0.98, 0.96, 0.92), 0.14, 0.55)
-    m_hole = bpy.data.materials.get("Mat_V6_CleanSilhouetteHole") or bpy.data.materials.new("Mat_V6_CleanSilhouetteHole"); m_hole.use_nodes = True
-    bh = next(n for n in m_hole.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); bh.inputs["Base Color"].default_value, bh.inputs["Roughness"].default_value = (0.012, 0.010, 0.010, 1.0), 0.92
-    q_y = Vector((0.0, 0.0, 1.0)).rotation_difference(Vector((0.0, 1.0, 0.0)))
-    for tag, dy_s, fr_s in (("Entry", 0.038, f_hit + 3), ("Exit", 0.212, f_hit + 8)):
-        SA.keyframe_visibility(_mk_cone(col, f"V6_Act1_Head{tag}Mark", m_hole, Vector((fh_pos0.x, y_fh + dy_s, z_fh)), q_y, 0.009, 0.009, 0.010, 24, True, True), [(fr_s, f_end)], total_frames=tf)
-        for ri in range(2):
-            ob_r = _mk_cone(col, f"V6_Act1_HeadShock_{tag}_{ri}", m_ring, Vector((fh_pos0.x, y_fh + dy_s + (0.020 * (ri + 1) if dy_s > 0.1 else -0.012), z_fh)), q_y, 0.020, 0.026, 0.006, 36, False, False)
-            for fr_r, sc in ((fr_s + ri * 2, 0.45), (fr_s + ri * 2 + 8, 2.3), (min(f_end, fr_s + ri * 2 + 22), 4.0)): ob_r.scale = (sc, sc, 1.0); ob_r.keyframe_insert("scale", frame=fr_r)
-            SA.keyframe_visibility(ob_r, [(fr_s + ri * 2, min(f_end, fr_s + 26))], total_frames=tf)
-    SA.keyframe_visibility(_mk_cone(col, "V6_Act1_HeadVaporTunnel", m_wake, Vector((fh_pos0.x, y_fh + 0.34, z_fh)), q_y, 0.012, 0.024, 0.44, 32, False, False), [(f_hit + 7, f_end)], total_frames=tf)
-    ld = bpy.data.lights.new("L_V6_Act1_HeadFlash_Data", type="POINT"); ld.color, ld.shadow_soft_size = (1.0, 0.68, 0.28), 0.08
-    lo = bpy.data.objects.new("L_V6_Act1_HeadFlash", ld); lo.location = Vector((0.28, y_fh - 0.18, z_fh + 0.08)); col.objects.link(lo)
-    for fr_l, en in ((1, 0.0), (f_hit - 1, 0.0), (f_hit, 95.0), (f_hit + 3, 35.0), (f_hit + 6, 0.0), (tf, 0.0)): ld.energy = en; ld.keyframe_insert("energy", frame=fr_l)
-    SA.set_fcurve_interp(ld, "CONSTANT")
-    return {"head_card": hc_deck.name, "crater": hc_crater.name, "forehead_xyz": tuple(round(v, 3) for v in fh_pos0)}
+    ray_st = V6RAY.align_act1_ballistics_and_vfx(scene, col, C, gun_info, cam, hc_root, fh_pos0, q_r0)
+    return {"head_card": hc_deck.name, "crater": hc_crater.name, **ray_st}
 
 
 def _convert_head_quat_to_euler(rig: Any, f_max: int, cuts: tuple[int, ...]) -> int:
@@ -275,19 +246,23 @@ def _choreograph_hero_behind_stack_and_finale(scene: Any, col: Any, C: Any, hero
     _nc = {"FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     a_fl = (((0.26, 0.99, z_rail + 0.20), (0.29, 1.18, z_rail + 0.14), (3.2, 1.8, -1.5), ((0.16, -0.93, -0.32), (-0.95, 0.12, -0.26))),
             ((-0.28, 1.04, z_rail + 0.17), (-0.34, 1.22, z_rail + 0.12), (3.6, -1.8, 1.8), ((0.18, -0.82, 0.54), (0.86, 0.26, 0.44))))
+    a_pre = HACT._ap(0.210, 1.006, z_rail + 0.037, 0.238, 1.316, z_rail + 0.070, (0.8, -5.8, 1.8), (-0.12, -0.992, 0.01), (0.0, 0.01, -0.9999))
     a_stk = HACT._ap(0.245, 0.780, z_rail + 0.025, 0.290, 1.050, z_rail + 0.075, (1.2, -5.0, 2.0), (-0.14, -0.99, 0.01), (0.0, 0.01, -0.9999))
     a_b6 = HACT._ap(0.215, 0.880, z_rail + 0.036, 0.248, 1.180, z_rail + 0.072, (0.6, -5.5, 1.8), (-0.12, -0.992, 0.01), (0.0, 0.01, -0.9999))
+    f_pre = {**_nc, "FACS_Smirk_Cheeky": 0.34, "FACS_BrowUp_Outer": 0.18, "FACS_EyeWide_L": 0.08, "FACS_EyeWide_R": 0.08}
     f_shk = {**_nc, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_BrowUp_Inner": 0.56, "FACS_BrowUp_Outer": 0.42, "FACS_JawOpen_Gasp": 0.44, "FACS_NostrilFlare": 0.42, "FACS_NeckTension": 0.56}
     f_foc = {**_nc, "FACS_BrowFurrow": 0.44, "FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14, "FACS_LipPress": 0.26}
     f_brc = {**_nc, "FACS_BrowFurrow": 0.58, "FACS_EyeWide_L": 0.20, "FACS_EyeWide_R": 0.20, "FACS_LipPress": 0.34, "FACS_NeckTension": 0.36}
     f_stn = {**_nc, "FACS_EyeWide_L": 0.18, "FACS_EyeWide_R": 0.18, "FACS_BrowUp_Inner": 0.36, "FACS_JawOpen_Gasp": 0.14}
     f_rel = {**_nc, "FACS_Smirk_Cheeky": 0.66, "FACS_Smile_Big": 0.22, "FACS_BrowUp_Outer": 0.20, "FACS_EyeWide_L": 0.16, "FACS_EyeWide_R": 0.16}
+    p_pre = dict(spine=(3.0, 0.0, 0.8), neck=(-0.5, 0.0, 0.5), head=(2.0, 0.0, 2.8), jaw=0.0, eye_p=3.0, eye_yaw=1.5, lid=(0.6, 0.0), arm_l=a_pre[0], arm_r=a_pre[1], hand_l="table_rest", hand_r="table_rest", breath=-0.45)
     p_hs = dict(spine=(-9.5, -2.0, -3.5), neck=(-5.5, 0.0, 2.5), head=(-16.5, 3.5, 8.0), jaw=8.5, eye_p=-2.0, eye_yaw=-1.5, lid=(1.6, 0.0), arm_l=a_fl[0], arm_r=a_fl[1], hand_l="shock", hand_r="shock", leg_l=HACT._FLINCH_LEG_L, leg_r=HACT._FLINCH_LEG_R, root_off=(0.0, 0.045, -0.010))
     p_st = dict(spine=(4.5, 0.0, 0.8), neck=(-1.5, 0.0, 0.4), head=(-2.5, 0.0, 1.2), jaw=0.0, eye_p=-1.0, eye_yaw=0.5, lid=(-1.2, 0.0), arm_l=a_stk[0], arm_r=a_stk[1], hand_l="table_rest", hand_r="table_rest", root_off=(0.0, -0.240, -0.140))
     p_6a = dict(spine=(2.0, 0.0, 1.4), neck=(0.2, 0.0, 1.0), head=(2.8, 0.4, 3.2), jaw=0.0, eye_p=2.2, eye_yaw=1.4, lid=(-1.4, 0.0), arm_l=a_b6[0], arm_r=a_b6[1], hand_l="table_rest", hand_r="table_rest", root_off=(0.0, -0.140, -0.040))
     v6_beats = [
-        (132, f_shk, {**p_hs, "head": (-8.5, 2.0, 5.5), "jaw": 5.5, "breath": -0.8}), (138, f_shk, {**p_hs, "head": (-22.0, 4.5, 9.5), "jaw": 10.5, "breath": 0.6}),
-        (150, f_shk, {**p_hs, "head": (-15.0, 3.0, 7.0), "jaw": 7.5, "breath": 0.4}), (166, f_shk, {**p_hs, "head": (-12.0, 2.2, 6.0), "jaw": 6.0, "breath": 0.2}),
+        (132, f_pre, p_pre), (135, f_shk, {**p_hs, "spine": (-2.0, -0.5, -0.8), "neck": (-2.0, 0.0, 1.0), "head": (-8.0, 1.8, 4.5), "jaw": 5.5, "root_off": (0.0, 0.012, -0.003), "breath": -0.8}),
+        (142, f_shk, {**p_hs, "head": (-22.0, 4.5, 9.5), "jaw": 10.5, "breath": 0.6}), (152, f_shk, {**p_hs, "head": (-15.0, 3.0, 7.0), "jaw": 7.5, "breath": 0.4}),
+        (166, f_shk, {**p_hs, "head": (-12.0, 2.2, 6.0), "jaw": 6.0, "breath": 0.2}),
         (469, f_foc, {**p_st, "breath": -0.3}), *HACT._blink(557, 560, 565, f_foc, {**p_st, "head": (-1.8, 0.6, 1.6), "breath": 0.4}),
         *HACT._blink(657, 660, 665, f_foc, {**p_st, "head": (-2.2, -0.5, 1.0), "breath": -0.3}), (734, f_brc, {**p_st, "spine": (5.2, 0.0, 0.6), "head": (-3.0, 0.0, 0.8), "breath": 0.5}),
         (742, f_brc, {**p_st, "spine": (5.8, 0.0, 0.5), "head": (-3.8, 0.0, 0.6), "breath": 0.7}), (784, f_brc, {**p_st, "spine": (6.2, 0.0, 0.5), "head": (-4.2, 0.0, 0.5), "breath": 0.8}),
@@ -327,7 +302,7 @@ def apply_p20_v6_upgrade(scene: Any, col: Any, C: Any, ctx: dict[str, Any]) -> d
         for w0, w1 in bc_wins: _prune_range(cam.data, w0, w1, ("dof.aperture_fstop",))
     dof_n = V6C.enforce_bulletcam_target_visibility(cam, bc_wins, fstop=7.1, restore_fstop=5.6)
     hero_st = _choreograph_hero_behind_stack_and_finale(scene, v6_col, C, ctx["hero"], ctx["cards"], cam)
-    act1_st = _build_act1_head_card_and_headshot(scene, v6_col, C, ctx["hero"], ctx["gun"])
+    act1_st = _build_act1_head_card_and_headshot(scene, v6_col, C, ctx["hero"], ctx["gun"], cam=cam)
     xray_st = _upgrade_beat4b_full_shell_xray(C, ctx["cards"], ctx["gun"], cam)
     f_hs = int(C.EV["headshot_fire"]); scene.frame_set(f_hs - 1); bpy.context.view_layer.update()
     for ob in bpy.data.objects:

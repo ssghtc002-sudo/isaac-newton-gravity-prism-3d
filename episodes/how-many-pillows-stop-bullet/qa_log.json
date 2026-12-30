@@ -133,5 +133,20 @@
   "v6_notes": "V6 Shock-Twist & Full-Frame Teardown: circular X-ray lens killed -> full-shell linen/feather X-ray; zero blue; f/22+ Bullet-Cam; trailing 3s filler cut -> non-gore supersonic aar-paar headshot twist on Still alive (1.95x copper bullet + Mach rings + wispy puffs, 0.00000 BGM cut)",
   "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.0 LUFS",
   "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v6_cinema_720p_30fps.mp4",
-  "v6_cinema_size_mb": 57.26
+  "v6_cinema_size_mb": 57.26,
+  "v7_cinema": {
+    "status": "APPROVED",
+    "cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v7_cinema_720p_30fps.mp4",
+    "frames_verified": 630,
+    "chunks_inspected": 5,
+    "black_frames": 0,
+    "whiteout_frames": 0,
+    "glitch_pops": 0,
+    "lufs": -14.07,
+    "true_peak_dbtp": -1.68,
+    "hiss_suspects": 0,
+    "p0": 0,
+    "p1": 0,
+    "notes": "Slow-mo cotton snowball + striped feather cutaway, dead-center 3D forehead bullet hole (ched) + curling smoke, STACK_DROP_FRAME=1265 fixed off-by-one last-frame pop, Mixkit #723 Pro BGM, 0% noise."
+  }
 }

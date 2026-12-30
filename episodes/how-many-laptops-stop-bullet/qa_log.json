@@ -54,5 +54,20 @@
   "v6_notes": "V6 Shock-Twist & Silver MacBooks: circular lens killed -> full-shell PCB/heatpipe X-ray; silver MacBooks with dedicated studio softboxes; zero blue; f/22+ Bullet-Cam; non-gore headshot twist on Youll survive",
   "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.0 LUFS",
   "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-laptops-stop-bullet/how-many-laptops-stop-bullet_v6_cinema_720p_30fps.mp4",
-  "v6_cinema_size_mb": 37.78
+  "v6_cinema_size_mb": 37.78,
+  "v7_cinema": {
+    "status": "APPROVED",
+    "cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-laptops-stop-bullet/how-many-laptops-stop-bullet_v7_cinema_720p_30fps.mp4",
+    "frames_verified": 654,
+    "chunks_inspected": 5,
+    "black_frames": 0,
+    "whiteout_frames": 0,
+    "glitch_pops": 0,
+    "lufs": -14.1,
+    "true_peak_dbtp": -1.74,
+    "hiss_suspects": 0,
+    "p0": 0,
+    "p1": 0,
+    "notes": "Silver MacBooks + lithium thermal runaway + 3-laptop mushrooming teardown, dead-center 3D forehead bullet hole (ched) + curling smoke, Mixkit #130 Pro BGM, 0% noise."
+  }
 }

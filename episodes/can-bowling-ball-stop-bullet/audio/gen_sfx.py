@@ -1,4 +1,4 @@
-"""gen_sfx.py — S3-15 V5 100% Real CC0 Cinema Foley, 3D Spatial Acoustics & Cavernous Alley FDN (<= 340L)."""
+"""gen_sfx.py — S3-15 V7 100% Real CC0 Cinema Foley, 3D Spatial Acoustics & Alley FDN (ZERO ambience noise, <= 340L)."""
 from __future__ import annotations
 
 import sys, wave
@@ -17,15 +17,12 @@ from studio_audio_dsp import mix_into_buffer  # noqa: E402
 from studio_sfx_engine import (  # noqa: E402
     SR,
     load_foley,
-    place_bed,
     place_foley,
     place_hollywood_gunshot_4layer,
     set_episode_samples_dir,
     vary_foley,
 )
 from studio_spatial_audio import (  # noqa: E402
-    ROOM_AMBIENCE_SPECS,
-    build_room_ambience_bed,
     convolve_room_bus,
     doppler_lpf_sweep,
     place_spatial_cue,
@@ -37,7 +34,7 @@ from studio_spatial_audio import (  # noqa: E402
 OUT_DIR = AUDIO_DIR / "output"
 SFX_WAV = OUT_DIR / "sfx_stem.wav"
 FOLEY_WAV = OUT_DIR / "foley_stem.wav"
-AMB_WAV = OUT_DIR / "amb_stem.wav"
+AMB_WAV = None
 
 
 def _t(ev_key: str, default_f: int) -> float:
@@ -66,14 +63,8 @@ def _write_clean_wav(buf: np.ndarray, out_wav: Path, preserve_0ms: bool = False)
 
 
 def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
-    """Build S3-15 V5 Hero SFX, Foley + Cavernous Bowling Alley FDN (RT60 1.65s), and Alley Ambience stems."""
+    """Build S3-15 V7 Hero SFX & Foley + Cavernous Bowling Alley FDN (RT60 1.65s, ZERO room-tone/ambience noise)."""
     set_episode_samples_dir(AUDIO_DIR / "samples")
-    ROOM_AMBIENCE_SPECS["bowling_alley"] = (
-        "room_tone_alley_loop.wav",
-        (("underwater_rumble.wav", 0.70, 0.55), ("wind_rush_freefall.wav", 0.62, 0.45)),
-        (70.0, 3200.0),
-        -28.5,
-    )
     n_tot = int(round(V.DURATION_S * SR))
     hero_buf = np.zeros((n_tot, 2), dtype=np.float32)
     foley_buf = np.zeros((n_tot, 2), dtype=np.float32)
@@ -110,10 +101,8 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_spatial_cue(hero_buf, rev_buf, load_foley("punch_hit_heavy.wav", rate=0.84, lp=480.0, dur=0.22, fade_in=0.0008), t_h9 + 0.005, gain=0.76, ndc_x=ndc_h9, dist_m=dist_h9, room_key="bowling_alley")
     place_foley(hero_buf, "cinema_sub_drop.wav", t_h9 + 0.004, gain=0.46, rate=0.88, hp=32.0, lp=84.0, offset_s=0.20, dur=0.24, auto_trim=False, fade_in=0.003)
 
-    # 4. X-RAY #1: 9MM DRILLING & STOPPING DEAD IN DENSE RESIN CORE (f408..f552, 0% REVERB, +3dB@120Hz PROXIMITY!)
+    # 4. X-RAY #1: 9MM DRILLING & STOPPING DEAD IN DENSE RESIN CORE (f408..f552, 0% REVERB, ZERO background hiss!)
     t_x10, t_x1s, t_x1e = _t("xray1_start", 408), _t("bullet9_stop", 516), _t("xray1_end", 552)
-    place_bed(foley_buf, "underwater_rumble.wav", t_x10, t_x1e, gain=0.040, lo=38.0, hi=150.0, fade_s=0.14, rate=0.78)
-    place_bed(foley_buf, "smoke_hiss_vent.wav", t_x10, t_x1e, gain=0.032, lo=300.0, hi=2200.0, fade_s=0.14, rate=0.84)
     res_base = load_foley("resin_shatter_dense_0ms.wav", bp=(260.0, 4200.0), dur=0.14, fade_in=0.0008)
     crsh_base = load_foley("concrete_crush.wav", bp=(220.0, 3200.0), dur=0.15, fade_in=0.001)
     for k in range(6):
@@ -152,9 +141,8 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     )
     mix_into_buffer(foley_buf, whz2, int(round((_t("rifle_cam", 730) + 0.56) * SR)), gain=0.44)
 
-    # 7. X-RAY #2: RIGID RESIN CORE STRESS & BRITTLE FRACTURE RISER (f918..f1044, 0% REVERB!)
+    # 7. X-RAY #2: RIGID RESIN CORE STRESS & BRITTLE FRACTURE RISER (f918..f1044, 0% REVERB, ZERO background rumble!)
     t_x20, t_ri, t_cf = _t("xray2_start", 918), _t("rifle_impact", 942), _t("core_fracture", 996)
-    place_bed(foley_buf, "underwater_rumble.wav", t_x20, t_sil0 - 0.02, gain=0.044, lo=36.0, hi=150.0, fade_s=0.14, rate=0.82)
     ndc_ri, dist_ri = _sp((0.0, C.Y_BALL_FRONT, C.Z_LINE), 942.0)
     place_spatial_cue(foley_buf, None, load_foley("resin_shatter_dense_0ms.wav", rate=1.18, bp=(360.0, 7800.0), dur=0.26, fade_in=0.0005), t_ri, gain=0.64, ndc_x=ndc_ri, dist_m=0.36, room_key="bowling_alley", xray_weight=1.0, wet_scale=0.0)
     place_spatial_cue(foley_buf, None, load_foley("wood_creak_snap.wav", rate=1.14, bp=(260.0, 3800.0), dur=0.30, fade_in=0.001), t_ri + 0.032, gain=0.46, ndc_x=-ndc_ri * 0.4, dist_m=0.36, room_key="bowling_alley", xray_weight=1.0, wet_scale=0.0)
@@ -210,18 +198,16 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=1.22, bp=(420.0, 6800.0), dur=0.18, fade_in=0.0005), t_hs_exit, gain=0.72, ndc_x=ndc_hi + 0.14, dist_m=dist_hi, room_key="bowling_alley")
     place_spatial_cue(foley_buf, rev_buf, load_foley("bullet_cam_whoosh_0ms.wav", rate=1.35, hp=420.0, dur=0.22, fade_in=0.001), t_hs_exit, gain=0.62, ndc_x=ndc_hi + 0.22, dist_m=dist_hi, room_key="bowling_alley")
 
-    # 11. UNIFIED SINGLE CAVERNOUS BOWLING ALLEY FDN (RT60=1.65s, 24ms pre-delay) + ALLEY AMBIENCE + SILENCE LOCK
+    # 11. UNIFIED SINGLE CAVERNOUS BOWLING ALLEY FDN (RT60=1.65s, 24ms pre-delay) + SILENCE LOCK (ZERO ambience noise)
     wet_room = convolve_room_bus(rev_buf, room_key="bowling_alley", sr=SR, climax_sil=sil_win)
     wm, ws = 0.5 * (wet_room[:, 0] + wet_room[:, 1]), 0.5 * (wet_room[:, 0] - wet_room[:, 1]) * 0.68
     foley_buf = (foley_buf + np.column_stack([wm + ws, wm - ws])).astype(np.float32)
     zero_silence_window(hero_buf, sil_win[0], sil_win[1], fade_out_ms=10.0, fade_in_ms=1.0, sr=SR)
     zero_silence_window(foley_buf, sil_win[0], sil_win[1], fade_out_ms=10.0, fade_in_ms=1.0, sr=SR)
-    amb_buf = build_room_ambience_bed("bowling_alley", V.DURATION_S, climax_sil=sil_win, sr=SR, episode_samples_dir=AUDIO_DIR / "samples")
 
     pk_h = _write_clean_wav(hero_buf, out_wav, preserve_0ms=True)
     pk_f = _write_clean_wav(foley_buf, FOLEY_WAV, preserve_0ms=False)
-    pk_a = _write_clean_wav(amb_buf, AMB_WAV, preserve_0ms=False)
-    print(f"[gen_sfx] S3-15 V6 Real CC0 Foley + Alley FDN (21.60s, headshot@f1226) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
+    print(f"[gen_sfx] S3-15 V7 Real CC0 Foley + Alley FDN (21.60s, ZERO amb, headshot@f1226) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f})", flush=True)
     return out_wav
 
 

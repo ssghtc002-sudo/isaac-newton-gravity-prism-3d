@@ -59,7 +59,7 @@ def _polish_vo_stem_v6(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
     # Smooth 5-act S3-20 V6 cinema dynamic contour (target LRA 5.0-6.5 LU): punchy hook/climax, calm stacking (-3.8dB), hushed X-ray (-6.6dB), reassuring "You'll survive." (-3.4dB) -> shock headshot!
     t_grid = np.arange(n_tot, dtype=np.float32) / float(SR)
     pts_t = np.array([0.0, 6.3, 6.7, 10.6, 11.6, 12.3, 12.9, 15.9, 16.5, 18.0, 18.4, 19.45, 19.66, 20.35, C.DURATION_S], dtype=np.float32)
-    pts_db = np.array([1.7, 1.5, -3.8, -3.8, 0.4, 0.7, -6.6, -6.4, 1.1, 1.6, 1.9, 1.6, -3.4, -3.6, -3.6], dtype=np.float32)
+    pts_db = np.array([1.2, 1.1, -3.6, -3.6, 0.3, 0.5, -6.2, -6.0, 0.9, 1.2, 1.4, 1.2, -3.2, -3.4, -3.4], dtype=np.float32)
     out *= (10.0 ** (np.interp(t_grid, pts_t, pts_db) / 20.0)).astype(np.float32)[:, None]
 
     # Preserve exact speech-free windows (0..0.455s cold-open, 300ms climax silence, >=20.36s shock headshot!)
@@ -119,9 +119,9 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
         duration_s=C.DURATION_S,
         out_wav=MASTER_WAV,
         sfx_gain=0.64,
-        bgm_gain=0.22,
+        bgm_gain=0.38,
         voice_gain=1.15,
-        amb_bed=gen_sfx.AMB_WAV,
+        amb_bed=None,
         foley=gen_sfx.FOLEY_WAV,
         climax_sil=sil_win,
     )
@@ -137,15 +137,15 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     )
     v_audit = audit_voice_manifest_overlaps(V.MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not v_audit["passed"]:
-        raise RuntimeError(f"S3-20 V6 voice manifest audit failed: {v_audit['issues']}")
+        raise RuntimeError(f"S3-20 V7 voice manifest audit failed: {v_audit['issues']}")
     if not qa["passed"]:
-        raise RuntimeError(f"S3-20 V6 master audio QA failed: {qa['issues']} | metrics={qa}")
+        raise RuntimeError(f"S3-20 V7 master audio QA failed: {qa['issues']} | metrics={qa}")
     if m.get("bgm_silence_peak", 1.0) != 0.0:
         raise RuntimeError(f"BGM 300ms silence window non-zero: {m.get('bgm_silence_peak'):.6f}")
 
     m.update(qa)
     print(
-        f"[MasterP20-V6] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
+        f"[MasterP20-V7] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
         f"LUFS={qa['lufs']:.2f} | TP={qa['tp_dbtp']:.2f} dBTP | LRA={qa['lra_lu']:.2f} LU | "
         f"DC={qa['dc_offset']:.2e} | Corr={qa['stereo_corr']:+.3f} (min200ms={qa['min_corr_200ms']:+.3f}) | "
         f"SilMax={qa['silence_max']:.5f} (BGM={m['bgm_silence_ms']:.0f}ms/{m['bgm_silence_peak']:.5f}) | "
@@ -160,9 +160,9 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build S3-20 V6 cinema audio stems & mastered 48kHz WAV (21.60s).")
+    ap = argparse.ArgumentParser(description="Build S3-20 V7 Pro Mixkit cinema audio stems & mastered 48kHz WAV (21.60s).")
     ap.add_argument("--rebuild-all", action="store_true", help="Force rebuild BGM OGG + SFX + master (preserves approved VO timing).")
-    ap.add_argument("--sfx-only", action="store_true", help="Rebuild SFX/Foley/Ambience stems only (preserves VO & BGM).")
+    ap.add_argument("--sfx-only", action="store_true", help="Rebuild SFX/Foley + V7 BGM stems (preserves approved VO & manifest).")
     ap.add_argument("--resynth-voice", action="store_true", help="Explicitly re-synthesize VO & regenerate voice_manifest.json + subtitles.")
     ap.add_argument("--mix-only", action="store_true", help="Skip stem generation and run master mix only.")
     ap.add_argument("--keep-stems", action="store_true", help="Keep temporary *_stem.wav files after mastering.")
@@ -171,7 +171,7 @@ def main() -> None:
     if args.sfx_only:
         gen_sfx.generate_sfx()
         _ensure_voice_preserving_manifest()
-        if not gen_bgm.BGM_WAV.is_file():
+        if not gen_bgm.BGM_WAV.is_file() or not gen_bgm.CACHE_OGG.is_file():
             gen_bgm.generate_bgm()
     elif not args.mix_only:
         if args.resynth_voice:

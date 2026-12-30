@@ -53,5 +53,20 @@
   "v6_notes": "V6 Shock-Twist & On-Chest Stack: 8-book stack strapped directly on hero chest (0 standalone bench stack); circular lens killed -> full-frame page teardown; zero blue; f/32+ Bullet-Cam; uniform hero visibility f260/f388; headshot twist on Youre finally bulletproof",
   "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.0 LUFS",
   "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v6_cinema_720p_30fps.mp4",
-  "v6_cinema_size_mb": 15.19
+  "v6_cinema_size_mb": 15.19,
+  "v7_cinema": {
+    "status": "APPROVED",
+    "cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v7_cinema_720p_30fps.mp4",
+    "frames_verified": 672,
+    "chunks_inspected": 5,
+    "black_frames": 0,
+    "whiteout_frames": 0,
+    "glitch_pops": 0,
+    "lufs": -14.09,
+    "true_peak_dbtp": -1.68,
+    "hiss_suspects": 0,
+    "p0": 0,
+    "p1": 0,
+    "notes": "8-book Yellow Pages chest armor + paper-plug friction teardown, dead-center 3D forehead bullet hole (ched) + curling smoke, Mixkit #684 Pro BGM, 0% noise."
+  }
 }

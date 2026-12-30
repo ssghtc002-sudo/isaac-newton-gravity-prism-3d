@@ -63,5 +63,20 @@
   "v6_notes": "V6 Shock-Twist & Full-Shell Coil Teardown: circular lens killed -> dark gunmetal helical steel coil full-shell X-ray; clean hands behind mattress f1260; zero blue; f/22+ Bullet-Cam; headshot twist finale",
   "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.0 LUFS",
   "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-mattresses-stop-bullet/how-many-mattresses-stop-bullet_v6_cinema_720p_30fps.mp4",
-  "v6_cinema_size_mb": 23.18
+  "v6_cinema_size_mb": 23.18,
+  "v7_cinema": {
+    "status": "APPROVED",
+    "cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-mattresses-stop-bullet/how-many-mattresses-stop-bullet_v7_cinema_720p_30fps.mp4",
+    "frames_verified": 660,
+    "chunks_inspected": 5,
+    "black_frames": 0,
+    "whiteout_frames": 0,
+    "glitch_pops": 0,
+    "lufs": -14.04,
+    "true_peak_dbtp": -1.78,
+    "hiss_suspects": 0,
+    "p0": 0,
+    "p1": 0,
+    "notes": "Quilted 3-mattress stack, steel coil tumble & foam wrap cutaway, dead-center 3D forehead bullet hole (ched) + curling smoke, Mixkit #132 Pro BGM, 0% noise."
+  }
 }
