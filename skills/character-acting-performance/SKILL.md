@@ -1,11 +1,11 @@
 ---
 name: character-acting-performance
-description: Hollywood & Pixar-grade 3D human acting, FACS micro-expressions, eye-led overlapping cascades, body recoil chains, forearm lowerarm02 twist sharing (killing broken wrists), 3D SDF zero-penetration prop grips, somatic breathing/blinks, 4 rig-safe character archetypes, and local 3D probes P1-P5 for Blender 5.3 MPFB2/Rigify characters. Invoke before animating any character beat, hand-prop grip, or facial reaction.
+description: Hollywood & Pixar-grade 3D human acting, FACS micro-expressions, eye-led overlapping cascades, body recoil chains, V7 centered straight-back headshot climax recoil, rigid head-bone-locked impact props & payoff prop preservation, inclusive last-frame visibility safety, forearm lowerarm02 twist sharing (killing broken wrists), 3D SDF zero-penetration prop grips, somatic breathing/blinks, 4 rig-safe character archetypes, and local 3D probes P1-P5 for Blender 5.3 MPFB2/Rigify characters. Invoke before animating any character beat, hand-prop grip, or facial reaction.
 ---
 
-# Character Acting & Performance Mastery Skill (Blender 5.3 MPFB2 / Rigify)
+# Character Acting & Performance Mastery Skill (V7 Standard)
 
-Turns stiff "3D puppet" poses into natural, charismatic, live-action human acting across every 9:16 short (`assets/goyal_hero_master.blend`, 197 bones, 20+ FACS shape keys, `src/studio_rig_ik.py`).
+Turns stiff "3D puppet" poses into natural, charismatic, live-action human acting across every 9:16 short (`Blender 5.3 MPFB2 / Rigify`, `assets/goyal_hero_master.blend`, 197 bones, 20+ FACS shape keys, `src/studio_rig_ik.py`, `src/studio_v7_headhole.py`, `src/studio_animation.py`).
 
 ---
 
@@ -64,7 +64,21 @@ NEVER key eyes, head, clavicle, spine, and arms on the exact same frame! Break e
 
 ---
 
-## 5. Four Rig-Safe Character Archetypes (Instant Series Variety, Zero Rig Breakage)
+## 5. V7 Headshot Climax, Bone-Locked Props & Last-Frame Safety
+
+1. **V7 Headshot Climax Centered Straight-Back Recoil Law**:
+   - On tight headshot close-ups, animate crisp **centered straight-back recoil** (pure axial backward head/neck snap + damped settle keeping the forehead centered in the 9:16 gate).
+   - **NEVER apply legacy sideways slumps (`+29°` lateral lean + `14cm` drop)** — sideways slumps shove the hero's head & 3D forehead bullet hole off the right edge of the 9:16 frame!
+2. **Rigid Bone-Locked Impact Props & Payoff Prop Preservation (`src/studio_v7_headhole.py`)**:
+   - Parent impact geometry (`V7_HeadHole_Axis` / `V7_HeadHole_Tube`) directly to the **`head` bone** (`parent_type = "BONE", parent_bone = "head"`, **`<= 0.001 mm` rigid slip** across every recoil frame).
+   - Preserve hero payoff props (`S3-18` Can #12, `S3-21` glowing Snake-II Nokia, etc.) cleanly inside safe 9:16 NDC bounds (`|NDC X| <= 0.82`, `NDC Y >= -0.50`, clear of subtitles) throughout the impact beat (pair with `keep_prop_below_m` framing offset when needed).
+3. **Inclusive Last-Frame Visibility Safety (`src/studio_animation.py`)**:
+   - **NEVER** place a prop show/drop visibility key exactly at `f = TOTAL_FRAMES` (triggers a 1-frame final-frame pop/disappearance in 100%-frame 5s QA!).
+   - Always place exit/drop keys at **`TOTAL_FRAMES + 5`** (past render end) or bound `keyframe_visibility(obj, windows, total_frames=tf)` cleanly with inclusive end-frame windows so `f = TOTAL_FRAMES` holds cleanly with zero pop.
+
+---
+
+## 6. Four Rig-Safe Character Archetypes (Instant Series Variety, Zero Rig Breakage)
 
 Never modify the 197-bone MPFB rig, `Hero_Driver_Body` topology, `UVMap`, or 21 FACS shape keys. Vary casting across episodes strictly via non-destructive GN hair modifiers, facial-curve visibility/scale, wardrobe silhouette toppers (`SurfaceDeform`), and shader params:
 1. **Clean-Shaven Espresso (Default Hero)**: Full groomed hair (`Mel 0.70–0.78`), BabyHair ON, Stubble OFF, crisp tailored casual shirt.
@@ -74,11 +88,11 @@ Never modify the 197-bone MPFB rig, `Hero_Driver_Body` topology, `UVMap`, or 21 
 
 ---
 
-## 6. Mandatory `< 1s` Local 3D Acting & Anatomy Probes (P1–P5)
+## 7. Mandatory `< 1s` Local 3D Acting & Anatomy Probes (P1–P5)
 
 Run headless Blender `--background` verification BEFORE any cloud GPU render:
 - **P1 (Wrist & Forearm ROM)**: `|FE| <= 45°`, `lowerarm02` axial twist share `0.50–0.70`.
-- **P2 (IK & Quaternion Continuity)**: Reach `<= 0.995*(L1+L2)`, `0` single-frame bone quaternion flips `> 90°`.
-- **P3 (Hand-vs-Prop & Cloth BVH)**: Evaluated depsgraph `BVHTree` signed clearance `>= -0.8mm` on held props, `>= 3` fingertips within `5mm` of grasp surface, garment-over-skin `>= 0.8mm`.
+- **P2 (IK, Quaternion & Bone-Lock Continuity)**: Reach `<= 0.995*(L1+L2)`, `0` single-frame bone quaternion flips `> 90°`, head-bone impact props `<= 0.001 mm` slip, and `0` prop visibility pops on `f = TOTAL_FRAMES`.
+- **P3 (Hand-vs-Prop & Cloth BVH)**: Evaluated depsgraph `BVHTree` signed clearance `>= -0.8mm` on held props, `>= 3` fingertips within `5mm` of grasp surface, garment-over-skin `>= 0.8mm`, payoff props inside safe NDC.
 - **P4 (Floor Grounding)**: Boot soles within `±3mm` of floor/rung surface (`0` floating feet or sunk ankles).
 - **P5 (Anti-Freeze)**: Head/face/hand angular velocity `RMS >= 0.15°` across every 2.0s hero window.

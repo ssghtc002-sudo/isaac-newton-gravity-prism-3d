@@ -1,22 +1,23 @@
 # Master Studio Progress Bar & Handoff Guide
 
-**Checkpoint Date:** 2026-12-30 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (**V22**: Asset Bank + 15-pt Script / 76-pt Objective YES/NO QA Checklists + V7 3D Forehead Bullet-Hole, Zero-Noise Pro BGM & 100%-Frame 5s Chunk QA + AWS SageMaker 720p30 / Direct Native 4K60) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
+**Checkpoint Date:** 2026-12-30 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (**V23**: Asset Bank + 15-pt Script / 76-pt V7 QA Checklists + 8-Skill V7 Studio OS Synced + V7 3D Forehead Bullet-Hole, Solid CNC Cutaway, Zero-Noise Pro BGM & 100%-Frame 5s Chunk QA + Rolling 4-GPU Native 4K60) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
 **Live CLI Health & Progress Bar:** `python3 scripts/progress_status.py`
-**Cloud Renderer Policy:** **AWS SageMaker (`ap-southeast-2`, `<= 4` GPUs, `KeepAlive=0`, pure `ml.g6` L4 pool) for 36-spp 720p30 & Direct Native 4K60 + CloudFront CDN (`EIW3WIOCAI1UN`)**
+**Cloud Renderer Policy:** **AWS SageMaker (`ap-southeast-2`, `<= 4` GPUs, `KeepAlive=0`, `ml.g6` L4 pool) for 36-spp 720p30 & Direct Native 4K60 (`scripts/run_v7_4k60_queue.py`) + CloudFront CDN (`EIW3WIOCAI1UN`)**
 
 ---
 
 ## 0. ACTIVE CROSS-CHAT HANDOFF — Read This First in Any New Chat!
 
-### COMPLETE WAVE SHIPPED: **`S3-12`..`S3-21` — ALL 10 / 10 V7 STUDIO CINEMA (`v7_cinema`, Native `720×1280 @ 30 fps`, `36 spp`) 100%-FRAME 5-SECOND CHUNK QA APPROVED (`0×P0 / 0×P1`) & LIVE ON CLOUDFRONT CDN!**
-- **V7 Studio Core Locked (`src/studio_pro_bgm.py`, `src/studio_spatial_audio.py`, `src/studio_sfx_engine.py`, `src/studio_v6_headshot.py`, `src/studio_v7_headhole.py`, `scripts/qa_full_video_5s.py`):**
+### COMPLETE WAVE SHIPPED (720p30) + DIRECT NATIVE 4K60 QUEUE LAUNCHED: **`S3-12`..`S3-21` — ALL 10 / 10 V7 STUDIO CINEMA (`v7_cinema`) 100%-FRAME 5s QA APPROVED (`0×P0 / 0×P1`)**
+- **V23 Persistent Studio Memory Locked (`AGENTS.md`, `docs/SHORTS_3D_QA_CHECKPOINTS.md`, all 7 updated `skills/*/SKILL.md` synced to Antigravity persistent skill memory):** Every future short inherits V7 solid CNC mechanical cutaways (`1.6–2.4W` cavity calibration), `src/studio_v7_headhole.py` 3D see-through forehead bullet hole + straight-back recoil + `38..68mm` clamp, `p20_v6_act1_ray.py` `<=1mm` collinear alignment, `src/studio_pro_bgm.py` Mixkit commercial YouTube BGM + `0.00000` zero-hiss silence floor, `scripts/qa_full_video_5s.py` 100%-frame 5s QA + mandatory CloudFront invalidation, and clean Native 4K60 (`14 spp`, `use_persistent_data=True`, `518px` blur, zero FFmpeg `scale`/`unsharp`).
+- **V7 Studio Core Locked (`src/studio_pro_bgm.py`, `src/studio_spatial_audio.py`, `src/studio_sfx_engine.py`, `src/studio_v6_headshot.py`, `src/studio_v7_headhole.py`, `scripts/qa_full_video_5s.py`, `src/sm_turbo_4k.py`, `scripts/run_v7_4k60_queue.py`):**
   - **V7 Upgrades (10/10 Full-Video 100%-Frame 5s Chunk QA `0 × P0 / 0 × P1`):**
     1. **Realistic 3D See-Through Forehead Bullet Hole (`ched`) Across ALL 10 Videos (`src/studio_v7_headhole.py`):** Dead-center bone-locked (`0.000134 mm` rigid slip) 64-seg beveled inner-bore tunnel (`V7_HeadHole_Tube`) + organic noise-feathered see-through forehead cutout + charred/bruised skin rim + auto close-up punch-in (`38..68mm` adaptive clamp, `motion_blur_position="START"`) + subtle `18W` flash (zero face whiteout) + fine asymmetric sparks + curling forehead smoke wisps.
     2. **`S3-21` Nokia 3310 — 0% X-Ray 100% Solid Physical CNC Teardown (`p21_v7_teardown.py`):** Eliminated all translucent X-ray shells; solid beveled dark-navy CNC half-section cutaway with calibrated `1.8W` cavity key & `1.6W` specular steel rim, brushed steel mid-frames + 6 bending steel peels, emerald FR-4 PCBs + gold traces/SMDs, dark charcoal-graphite NiMH cells + copper tabs, 36 solid shards & 32 amber sparks.
     3. **`S3-20` Playing Cards — Collinear Act-1 Alignment (`p20_v6_act1_ray.py`):** Fixed `+25.3 cm` mismatch via `+6.676°` Ransom-Rest pitch (`0.057 mm` max ray error, `0.0002 mm` cut delta, `0` cut-blur smear on `f75`).
     4. **Zero Background Noise + Pro YouTube BGM Across ALL 10 Videos (`src/studio_pro_bgm.py`, `studio_spatial_audio.py`):** Eliminated all continuous room-tone hiss loops (`0.00000` digital silence floor) & replaced GM MIDI with 10 distinct Mixkit Free License commercial YouTube-safe studio tracks (`-13.81` to `-14.22 LUFS`, `TP <= -1.67 dBTP`, `0` synth Foley, approved BrianNeural VO preserved).
     5. **Full-Video All-Frames 5-Second Chunk QA (`scripts/qa_full_video_5s.py`):** Extracted & audited 100% of frames (`6,576` total frames across 50 five-second contact sheets + 135 full-res peaks); caught & fixed `S3-21` teardown +4 EV light wash, `S3-12` `f1260` pillow-drop off-by-one, `S3-18` `f1344` held-can pop, and `S3-17` close-up recoil right-edge clipping.
-- **ALL 10 / 10 Live V7 CloudFront CDN URLs (`HTTP 206` verified, `0` active AWS GPUs = `$0.00` idle):**
+- **ALL 10 / 10 Live V7 720p30 CloudFront CDN URLs (`HTTP 206` verified):**
   - **`S3-12` Pillows (`how-many-pillows-stop-bullet`) — `V7 APPROVED` (`56.71 MB`, `630/630f`, `-14.07 LUFS`, `0` hiss, Mixkit `#723`):**
     `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v7_cinema_720p_30fps.mp4`
   - **`S3-13` Laptops (`how-many-laptops-stop-bullet`) — `V7 APPROVED` (`37.03 MB`, `654/654f`, `-14.10 LUFS`, `0` hiss, Mixkit `#130`):**
@@ -37,18 +38,18 @@
     `https://d3o5oj0m014z9c.cloudfront.net/how-many-playing-cards-stop-bullet/how-many-playing-cards-stop-bullet_v7_cinema_720p_30fps.mp4`
   - **`S3-21` Nokia 3310 (`can-nokia-3310-stop-bullet`) — `V7 APPROVED` (`24.51 MB`, `708/708f`, `-14.14 LUFS`, `0` hiss, Mixkit `#140`):**
     `https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v7_cinema_720p_30fps.mp4`
-- **Next Optional Step:** Direct Native 4K60 AWS SageMaker queue (`src/sm_turbo_4k.py`) for any user-selected `S3-12`..`S3-21` V7 Cinema editions, or begin `S3-22` (`how-much-ice-stops-bullet`).
+- **Active Step — Direct Native 4K60 Rolling Queue (`S3-12`..`S3-21`):** Running `python3 scripts/run_v7_4k60_queue.py --max-gpus 4 --samples 14 --tag v7_cinema --shards 4` (`2160×3840 @ 60 fps`, `CRF 15 High@L5.2`, `KeepAlive=0`, state in `/tmp/v7_4k60_state.json`, log in `/tmp/v7_4k60_queue.log`, CDN pattern `https://d3o5oj0m014z9c.cloudfront.net/<slug>/<slug>_v7_cinema_4k_60fps.mp4`).
 - **Scripts File:** [`docs/bullet_vs_series_scripts.md`](docs/bullet_vs_series_scripts.md) · **Tracker:** [`docs/bullet_vs_series_list.md`](docs/bullet_vs_series_list.md)
 
 ### Permanent Studio Asset Bank & Checklists (Saved in Repo for ALL Future Episodes)
 - **Hero Gun (Default for ALL Gun Shorts):** [`assets/goyal_zev_glock_master.blend`](assets/goyal_zev_glock_master.blend) (`4.2 MB`, `GOYAL S MO` custom ZEV/TTI Glock 9mm, muzzle `+X`, up `+Z`, loader `src/asset_bank.load_goyal_glock()`).
 - **Dollar Bill Studio Setup:** [`assets/dollar_bill_studio_setup.blend`](assets/dollar_bill_studio_setup.blend) (reusable studio lights, AgX compositor, bill stack & X-ray lens rig, loader `src/asset_bank.load_dollar_studio()`).
 - **Goyal Hero Character:** `assets/goyal_hero_master.blend` (`79.5 MB`, kept outside Git `<20 MB` cap — present locally in VM & rebuildable via `src/goyal_hero_*.py`; auto-dereferenced in AWS SageMaker tarballs via `dereference=True`). See [`assets/README_ASSET_BANK.md`](assets/README_ASSET_BANK.md).
-- **Objective Checklists:** [`docs/SHORTS_SCRIPT_CHECKLIST.md`](docs/SHORTS_SCRIPT_CHECKLIST.md) (`15` YES/NO points) & [`docs/SHORTS_3D_QA_CHECKPOINTS.md`](docs/SHORTS_3D_QA_CHECKPOINTS.md) (`76` YES/NO points across 10 sections).
+- **Objective Checklists:** [`docs/SHORTS_SCRIPT_CHECKLIST.md`](docs/SHORTS_SCRIPT_CHECKLIST.md) (`15` YES/NO points) & [`docs/SHORTS_3D_QA_CHECKPOINTS.md`](docs/SHORTS_3D_QA_CHECKPOINTS.md) (`76` V7 YES/NO points across 10 sections).
 
 ---
 
-## 1. Visual Progress Bars (`S3-12..21` ALL 10/10 V6 SHOCK-TWIST CINEMA 720p30 @ 36 spp LIVE ON CLOUDFRONT CDN!)
+## 1. Visual Progress Bars (`S3-12..21` V7 720p30 10/10 LIVE + DIRECT NATIVE 4K60 ROLLING QUEUE ACTIVE!)
 
 ```text
 Season-1 Native 4K (10 Guns)    [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
@@ -56,8 +57,8 @@ Season-2 Batch-1 (S2-01..S2-10) [########################] 10/10 (100.0%)  ALL 1
 Season-2 Batch-2 (S2-11..S2-20) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 Batch-3 (S2-21..S2-30) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-3 Batch-1 (S3-01..S3-10) [########################] 10/10 (100.0%)  S3-01 V38 DIRECT NATIVE 4K60 LIVE (145.62 MB)!
-Season-3 Batch-2 (S3-11..S3-12) [########################]  2/2  (100.0%)  S3-11 4K60 + S3-12 V6 Cinema 720p30 LIVE!
-Season-3 Batch-3 (S3-13..S3-21) [########################]  9/9  (100.0%)  ALL 9/9 V6 SHOCK-TWIST CINEMA (36spp) CDN LIVE!
+Season-3 Batch-2 (S3-11..S3-12) [########################]  2/2  (100.0%)  S3-11 4K60 + S3-12 V7 720p30 LIVE (4K60 RENDERING)!
+Season-3 Batch-3 (S3-13..S3-21) [########################]  9/9  (100.0%)  ALL 9/9 V7 720p30 LIVE (4K60 QUEUE ACTIVE)!
 ```
 
 ### Completed Milestones

@@ -1,11 +1,11 @@
-# AGENTS.md — 3D Science & Action Short Playbook (V22 Studio Production Standard)
+# AGENTS.md — 3D Science & Action Short Playbook (V23 Studio Production Standard)
 
-Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Shorts (`Blender 5.3.0` Cycles OPTIX + `AgX - Punchy`, 720p30 fast delivery & Direct Native 4K `2160×3840 @ 60 fps`).
+Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Shorts (`Blender 5.3.0` Cycles OPTIX + `AgX - Punchy`, native 720p30 fast delivery & Direct Native 4K `2160×3840 @ 60 fps`).
 - **MANDATORY FIRST READS (Any New Chat)**:
   1. [`PROGRESS_AND_HANDOFF.md`](PROGRESS_AND_HANDOFF.md) + `python3 scripts/progress_status.py` (exact current episode, status, and next step).
-  2. **8-Skill Studio OS (`skills/*/SKILL.md`)**: [`blender-cinema-animation`](skills/blender-cinema-animation/SKILL.md) (motion/rig/physics), [`blender-photoreal-mastery`](skills/blender-photoreal-mastery/SKILL.md) (skin/eyes/hair/cloth/sets/metals/liquids/ballistics), [`cinema-audio-mastery`](skills/cinema-audio-mastery/SKILL.md) (4-layer Foley/FluidSynth BGM/VO/spatial/-14 LUFS), [`cinema-camera-mastery`](skills/cinema-camera-mastery/SKILL.md) (9:16 optics/Bullet-Cam/diopter/Bullet-Time), [`cinema-lighting-mastery`](skills/cinema-lighting-mastery/SKILL.md) (Kelvin/Gobos/shafts/AgX/Halation/grain), [`viral-storytelling-direction`](skills/viral-storytelling-direction/SKILL.md) (hooks/twists/climaxes/subs), [`character-acting-performance`](skills/character-acting-performance/SKILL.md) (FACS/cascades/forearm-twist/SDF grips), [`studio-3d-qa-and-cloud-pipeline`](skills/studio-3d-qa-and-cloud-pipeline/SKILL.md) (76-pt QA/P1–P5/AWS L4/CDN).
+  2. **8-Skill Studio OS (`skills/*/SKILL.md`)**: [`blender-cinema-animation`](skills/blender-cinema-animation/SKILL.md) (motion/rig/physics), [`blender-photoreal-mastery`](skills/blender-photoreal-mastery/SKILL.md) (skin/eyes/hair/cloth/sets/metals/liquids/ballistics), [`cinema-audio-mastery`](skills/cinema-audio-mastery/SKILL.md) (4-layer Foley/Pro BGM/VO/spatial/-14 LUFS), [`cinema-camera-mastery`](skills/cinema-camera-mastery/SKILL.md) (9:16 optics/Bullet-Cam/diopter/Bullet-Time), [`cinema-lighting-mastery`](skills/cinema-lighting-mastery/SKILL.md) (Kelvin/Gobos/shafts/AgX/Halation/grain), [`viral-storytelling-direction`](skills/viral-storytelling-direction/SKILL.md) (hooks/twists/climaxes/subs), [`character-acting-performance`](skills/character-acting-performance/SKILL.md) (FACS/cascades/forearm-twist/SDF grips), [`studio-3d-qa-and-cloud-pipeline`](skills/studio-3d-qa-and-cloud-pipeline/SKILL.md) (76-pt + 5s 100%-Frame QA/P1–P5/AWS L4/CDN).
   3. [`docs/SHORTS_SCRIPT_CHECKLIST.md`](docs/SHORTS_SCRIPT_CHECKLIST.md) (15-point objective YES/NO script gate), [`docs/SHORTS_3D_QA_CHECKPOINTS.md`](docs/SHORTS_3D_QA_CHECKPOINTS.md) (76-point objective YES/NO QA gate), and [`assets/README_ASSET_BANK.md`](assets/README_ASSET_BANK.md) (reusable master `.blend` bank).
-*(Shared toolkit: `src/asset_bank.py`, `src/studio_animation.py`, `src/studio_camera_presets.py`, `src/studio_mocap_lipsync.py`, `src/studio_rig_ik.py`, `src/studio_vfx.py`, `src/studio_framing_qa.py`, `src/studio_audio_dsp.py`, `src/studio_sfx_engine.py`. Keep `AGENTS.md < 23.5 KB`.)*
+*(Shared toolkit: `src/asset_bank.py`, `src/studio_animation.py`, `src/studio_camera_presets.py`, `src/studio_mocap_lipsync.py`, `src/studio_rig_ik.py`, `src/studio_vfx.py`, `src/studio_v7_headhole.py`, `src/studio_framing_qa.py`, `src/studio_audio_dsp.py`, `src/studio_sfx_engine.py`, `src/studio_pro_bgm.py`, `scripts/qa_full_video_5s.py`. Keep `AGENTS.md < 23.5 KB`.)*
 
 ---
 
@@ -26,7 +26,7 @@ Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Sh
   - **3-Shot Hook (`0–5s`)**: `1A (0.0–1.3s)` live Frame-1 action (`65–105mm, f/1.8–2.2`) → `1B (1.3–3.2s)` front-3/4 stakes → `1C (3.2–5.0s)` impact/pivot.
   - **Single-Scene Continuous World**: Explain everything inside the **same 3D world** (live motion → slow-mo/rewind → in-place X-ray cutaway → pull back to payoff; zero void teleports).
   - **Cadence & Optics**: Visual change every `1.5–4s`, 180° Axis, 6-blade bokeh (`configure_cinema_dof`), `use_motion_blur = True` (`shutter = 0.35–0.50`; `0.55–0.65` projectiles), spring recoil shake. `Lens Distortion = 0.0` (`<= 0.002` faces; `0.004–0.008` wide action only).
-  - **0ms Gunfire, Zero-Gap Bullet-Cam & 144-Seg Ribbed Hero Bullet DNA (`src/studio_bullet_cinema.py`)**: Keep `0.00..0.48s` speech-free for `0ms`-attack gunfire; **NEVER hold a static still camera on an empty gun after firing!** Follow `S3-01` V38 DNA: `f=1..12` (`0.20s`) punchy Glock fire + spring recoil kick `k1` + brass eject → `f=12..22` (`0.17s` smooth whip-blend) → `f=22..end` locked rear-3/4 **Hero Bullet-Cam Chase** (`d(cam-bullet)/df == 0`, bullet crisp at `NDC X ~ -0.22`, target looming in bokeh); same `10f` whip-chase on Shot 2! Always use the **144-seg 3-groove ribbed golden-copper FMJ Hero Bullet** (`1.38×` open-air flight, smooth `1.00×` in tight X-rays) + 3 light-linked glossy bullet rims + Glock glossy `SpecStrip`, `LayerWeight(Facing)^3.8` subtle trailing slipstream (`0.0` veil over bullet), dynamic `0.22–0.45m` orbital dollies on non-chase beats, `-4.5°` banked roll on rewinds, and damped spring impact shakes on hits/slams/stops.
+  - **0ms Gunfire, Collinear Aim, Zero-Gap Bullet-Cam & 144-Seg Ribbed Hero Bullet DNA (`src/studio_bullet_cinema.py`)**: Enforce **Exact Collinear Gun-to-Target Alignment** (`<= 1mm` bore-axis ray error, `0` cut smear on Bullet-Cam cut, `p20_v6_act1_ray.py` pattern). Keep `0.00..0.48s` speech-free for `0ms`-attack gunfire; **NEVER hold a static still camera on an empty gun after firing!** Follow `S3-01` V38 DNA: `f=1..12` (`0.20s`) punchy Glock fire + spring recoil kick `k1` + brass eject → `f=12..22` (`0.17s` smooth whip-blend) → `f=22..end` locked rear-3/4 **Hero Bullet-Cam Chase** (`d(cam-bullet)/df == 0`, bullet crisp at `NDC X ~ -0.22`, target looming in bokeh); same `10f` whip-chase on Shot 2! Always use the **144-seg 3-groove ribbed golden-copper FMJ Hero Bullet** (`1.38×` open-air flight, smooth `1.00×` in tight X-rays) + 3 light-linked glossy bullet rims + Glock glossy `SpecStrip`, `LayerWeight(Facing)^3.8` subtle trailing slipstream (`0.0` veil over bullet), dynamic `0.22–0.45m` orbital dollies on non-chase beats, `-4.5°` banked roll on rewinds, and damped spring impact shakes on hits/slams/stops.
 - **4 Lighting Modes + Mandatory 4K `.exr` HDRI IBL (`cc0_assets.apply_hdri_world`)**:
   - Always light metals, eyes, glass, and rooms with real 32-bit `.exr` HDRIs (`kloofendal_48d_partly_cloudy_puresky`, `kloppenheim_06_puresky`, `studio_small_09`, `hospital_room_2`).
   - **Mode A (Teal Cyclorama)**: Matte teal `linear (0.016, 0.210, 0.286)` vs warm hero; gate bright skies via `LightPath.Is Camera Ray`.
@@ -64,11 +64,13 @@ Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Sh
 
 ---
 
-## 4. Cutaways, AgX VFX & Blender 5.3 Guardrails (`src/studio_compositor.py`)
+## 4. Cutaways, Shock Climax, AgX VFX & Blender 5.3 Guardrails (`src/studio_compositor.py`)
 - **100% Local-Space Shaders**: Bind `TexWave`, turbulence, bump, plasma, and burn masks to `TexCoord(object=local_root).Object` (never World `Geometry.Position`).
 - **Cutaways, X-Ray & Glass**:
-  - Prefer solid beveled CNC cutaways matching exterior material 1:1; **fill X-ray/cutaway interiors with real material** (e.g., layered cotton batting/tissue — NEVER empty pitch-black voids, ghost vertical slivers, or bezel rim leaks).
+  - **Prefer 100% opaque solid beveled CNC mechanical cutaways over translucent X-ray shells** wherever physical internals tell the story better (`p21_v7_teardown.py`), matching exterior material 1:1; calibrate macro cavity lights to **`1.6–2.4W`** (NEVER `16–24W` `+4 EV` overexposure wash!). **Fill cutaway/X-ray interiors with real material** (e.g., layered cotton batting/tissue — NEVER empty pitch-black voids, ghost vertical slivers, or bezel rim leaks).
   - Route `Backfacing -> Transparent` on single-sided X-ray decks/hulls; use TIR-proof `Transparent + Fresnel Glass` + `LightPath.Is Shadow Ray -> Transparent BSDF` on stacked glass, shock rings, vapor cones, grates, and X-ray shells.
+- **V7 Realistic 3D Forehead Bullet Hole (`src/studio_v7_headhole.py`) & Shock Climax**:
+  - Trim 4s filler endings; trigger a dead-center bone-locked 64-seg 3D see-through forehead tunnel (`ched`) + organic noise-feathered cutout + **centered straight-back recoil** (NEVER sideways slump off frame edge!) + adaptive `38..68mm` close-up raycast clamp (`motion_blur_position='START'`) + `18W` flash (zero face whiteout) + fine sparks + curling smoke while keeping payoff props visible.
 - **AgX Organic Fire, Smoke & Particles**:
   - Zero `Voronoi(DISTANCE_TO_EDGE)` on fire/plasma; zero opaque hard-edged fireballs or smoke boulders. Use multi-shell feathered transparency (`abs(dot(N,I))^2.1 * domain_warped_noise` + `shadow_bypass`) with molten amber-gold ramps (`(1.0, 0.36, 0.008) -> (1.0, 0.68, 0.035)`), core emission `6–14`, `soot_cut ~0.42–0.48`.
   - Thin Fresnel shock rings (`alpha <= 0.10–0.22`); organic barbed/fibrous particles (never smooth spheres or plastic paper strips).
@@ -83,11 +85,11 @@ Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Sh
 
 ---
 
-## 6. Broadcast Audio: Orchestral BGM (`FluidSynth`), Real CC0 Foley & VO (`audio/`)
+## 6. Broadcast Audio: Commercial Pro BGM, Real CC0 Foley & VO (`audio/`)
 - **5-File Split**: `gen_voice.py`, `gen_sfx.py`, `gen_bgm.py`, `gen_subtitles.py` orchestrated by `generate_audio.py` → `audio/output/master_audio.wav`, `voice_manifest.json`, `subtitles/subtitles.ass`.
-- **Real Orchestral BGM (`gen_bgm.py`)**: Multi-track MIDI rendered via `fluidsynth` + `/usr/share/sounds/sf2/FluidR3_GM.sf2` → cached `audio/samples/bgm_<slug>.ogg`. Enforce exact `250–400 ms` digital silence (`peak = 0.00000`) at climax.
+- **Commercial YouTube-Safe Pro BGM (`src/studio_pro_bgm.py` + `gen_bgm.py`)**: **Mixkit Free License studio tracks** via `src/studio_pro_bgm.py` are the primary default (replacing robotic GM FluidSynth MIDI). Enforce **ZERO continuous background hiss/room-tone noise beds (`0.00000` digital silence floor)** and exact `250–400 ms` digital silence (`peak = 0.00000`) at climax.
 - **100% Real CC0 Foley (`src/studio_sfx_engine.py` + `assets/sfx_library/`)**: NEVER synthesize primary Foley with `np.sin()` / `np.cos()` / `randn`! Draw exclusively from the 64 studio WAVs locked `±1f` (`16 ms`) to `EV`. Must pass `audit_sfx_script()` with **0 violations**.
-- **VO & Mastering (`master_zackd_mix`)**: `en-US-BrianNeural` (`edge-tts`), never hard-slice, use `--sfx-only` when preserving approved VO. Master to **`-14.0 ± 0.15 LUFS`**, true peak **`<= -1.5 dBFS`**, **VO `>= +6 dB` above SFX** (`voice_gain=1.15, sfx_gain=0.55`, `-7.5 dB` speech-triggered duck + `300–3400 Hz` vocal carve, `-10.5 dB` BGM duck), `AAC 320k @ 48 kHz`. Delete temporary `*_stem.wav` after mastering.
+- **VO & Mastering (`master_zackd_mix`)**: Preserve approved `en-US-BrianNeural` (`edge-tts`) VO (never hard-slice; use `--sfx-only` on re-mixes). Master to **`-14.0 ± 0.15 LUFS`**, true peak **`<= -1.65 dBTP`**, `0.00000` silence floor, **VO `>= +6 dB` above SFX** (`voice_gain=1.15, sfx_gain=0.55`, `-7.5 dB` speech-triggered duck + `300–3400 Hz` vocal carve, `-10.5 dB` BGM duck), `AAC 320k @ 48 kHz`. Delete temporary `*_stem.wav` after mastering.
 
 ---
 
@@ -97,10 +99,10 @@ Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Sh
     - **Stills (4 GPUs):** ~71 Full-HD **Cycles** stills (`16 spp` OptiX: every `0.5s` + action peaks + 3 subtitle burn-ins, ~2–3 min).
     - **Motion Preview (6 GPUs):** **Modal GPU EEVEE Full-HD 30fps** (every 2nd frame of 60fps = 720f for 24s, ~2–4 min; test 1 EGL frame first, fallback Cycles 30fps if needed; NEVER 24fps uneven judder!).
   - **AWS SageMaker Finals (`ap-southeast-2`, ECR `studio-blender53-gpu:latest`, bucket `sagemaker-ap-southeast-2-444127970371`, `KeepAlive=0` = `$0` idle)**:
-    - **720p30 4-Shard (`~6–9 min`)**: `python3 scripts/run_720p_aws_fast.py <slug> <builder> <tag> --shards 4 --fps 30 --samples 10 --total-src <N> --audio <wav> --subs <ass>` (supports `--resume-stitch`).
-    - **Direct Native 4K60 (`2160×3840 @ 60fps`, `12 spp`, `CRF 15 High@L5.2`, ~65–75 min)**: 4 speed-weighted shards via `src/sm_turbo_4k.py`.
+    - **720p30 4-Shard (`native 720×1280 @ 36 spp`)**: `python3 scripts/run_720p_aws_fast.py <slug> <builder> <tag> --shards 4 --fps 30 --samples 36 --total-src <N> --audio <wav> --subs <ass>` (supports `--resume-stitch`).
+    - **Direct Native 4K60 (`2160×3840 @ 60 fps`, `14 spp`, `use_persistent_data=True`, `518px` 4K vignette blur, zero FFmpeg `scale`/`unsharp` halo, `CRF 15 High@L5.2`)**: 4 speed-weighted shards via `src/sm_turbo_4k.py` / `scripts/run_v7_4k60_queue.py` (`<= 4` AWS GPUs, `KeepAlive=0`).
   - **ZERO Local CPU Renders Law**: Local VM has only 2 CPU cores and NO GPU! NEVER run local CPU Cycles OR local CPU EEVEE renders. Local Blender `--background` is ONLY for `<1s` read-only node/vertex/raycast diagnostics & `.blend` packing.
-- **Delivery & Git Hygiene**: Deliver MP4s via CloudFront CDN (`https://d3o5oj0m014z9c.cloudfront.net/<slug>/<file>.mp4`, Dist `EIW3WIOCAI1UN`, `HTTP 206`) + `UserFacing: true` `.url.json` card. NEVER commit MP4s, `*_stem.wav`, `*.blend1`, or `>20 MB` `.blend` dumps to Git.
+- **Delivery & Git Hygiene**: Deliver MP4s via CloudFront CDN (`https://d3o5oj0m014z9c.cloudfront.net/<slug>/<file>.mp4`, Dist `EIW3WIOCAI1UN`, `HTTP 206`) + mandatory **CloudFront cache invalidation (`EIW3WIOCAI1UN`, wait `Completed`)** on every overwrite + `UserFacing: true` `.url.json` card. NEVER commit MP4s, `*_stem.wav`, `*.blend1`, or `>20 MB` `.blend` dumps to Git.
 
 ---
 
@@ -111,12 +113,13 @@ Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Sh
 
 ---
 
-## 9. Objective 76-Point QA Loop, Per-Pillar Scorecard & Continuity
+## 9. Objective 76-Point QA Loop, 100%-Frame 5s Chunk QA & Continuity
 - **Pre-QA Gates (0 GPU, must 100% PASS before Modal boot)**:
   1. `python3 -m compileall -q src audio` + `audit_animation_scene.py` (`0 FAIL`, all files `<= 350L`).
   2. `verify_framing.py` (`100% PASS`) + `<1s` local Blender raycast/contact/light probe (camera clearance, hand-vs-prop intersection, post-flash lighting, pupil bypass, frustum spark scan).
-  3. Live `0.25s` `ffmpeg` subtitle burn-in dry-run + audio audit (`0` synth Foley, `-14.0 ± 0.15 LUFS`, `TP <= -1.5 dBFS`, `VO >= +6 dB`, `0.00000` climax silence).
-- **Dual Modal QA & Objective YES/NO Swarm**:
+  3. Live `0.25s` `ffmpeg` subtitle burn-in dry-run + audio audit (`0` synth Foley, `-14.0 ± 0.15 LUFS`, `TP <= -1.65 dBTP`, `VO >= +6 dB`, `0.00000` noise floor & climax silence).
+- **Dual Modal QA, 100%-Frame 5s Chunk QA & Objective YES/NO Swarm**:
+  - **Mandatory 100%-Frame 5-Second Chunk QA (`scripts/qa_full_video_5s.py`)**: Extract & visually inspect **EVERY 5-second contact sheet + peak PNGs across 100% of frames** (catches inclusive `f=TOTAL_FRAMES` visibility pops like `STACK_DROP_FRAME = TOTAL_FRAMES + 5`, `+4 EV` macro wash, and close-up edge clipping) + mandatory **CloudFront cache invalidation (`EIW3WIOCAI1UN`, wait `Completed`)** before re-QA on every overwrite.
   - **Automated Motion Checks (`~30s`)**: Check all 720 motion frames for black/blank frames (`C1`), >2s face freeze (`E2`), sudden frame pops (`A7`), audio/flash sync (`±1f`), subtitle sync, and final loudness.
   - **PNG-Only Parallel Vision Swarm (`~30s`, `view_file` ONLY — zero code/shell)**: Spawn parallel Vision agents (3–4 PNGs/agent + **1 reference 10/10 frame** + [`docs/SHORTS_3D_QA_CHECKPOINTS.md`](docs/SHORTS_3D_QA_CHECKPOINTS.md)). Separate 2 agents inspect 8-frame **motion strips** (motion ONLY, never EEVEE shader look). Return strict `FRAME | ID | YES/NO | LEVEL | 1-LINE FIX`.
   - **0.8s Local Probe-Before-Fix & `qa_log.json`**: Log every round's failures in `qa_log.json` (never repeat the same mistake). Before editing any failure, confirm root cause with a `<1s` local Blender probe, edit strictly failing frames (protect locked frames), and re-QA failing frames + affected motion strip only.

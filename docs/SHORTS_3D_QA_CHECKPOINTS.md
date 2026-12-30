@@ -2,7 +2,7 @@
 
 > **Reviewer Law:** Answer strictly **YES / NO + frame number + 1-line fix**. No vague 1–10 opinions.
 > **Pass Law:** Any **🔴 P0 = NO** → instant REJECT. Any **🟡 P1 = NO** → fix & re-QA. **APPROVED** only at `0 × P0` and `0 × P1`.
-> **Dual Coverage:** ~71 Full-HD Cycles stills (every 0.5s + action peaks + 3 subtitle burn-ins) + Modal GPU EEVEE Full-HD 30fps motion preview (motion agents check motion ONLY, never EEVEE shader color).
+> **Full-Video Coverage (V7):** Mandatory **100%-frame 5-second chunk QA** (`scripts/qa_full_video_5s.py`) inspecting EVERY 5-second contact sheet + peak PNGs from the live CloudFront MP4 (after cache invalidation), catching inclusive last-frame pops (`f=TOTAL_FRAMES`), macro light wash, and close-up recoil clipping.
 
 ## 1. Direction & Storytelling (D1–D8)
 - **D1 (🔴 P0):** Action starts live on Frame 1 (no empty intro/logo)?
@@ -18,12 +18,12 @@
 - **C1 (🔴 P0):** Zero pitch-black / blank / solid-color frames?
 - **C2 (🔴 P0):** Camera never clips inside any mesh (pillow, wall, head)?
 - **C3 (🔴 P0):** Hero (face/gun/bullet) never >30% occluded by unintended foreground?
-- **C4 (🔴 P0):** Hero unclipped inside frame (`|NDC X| <= 0.86`)?
+- **C4 (🔴 P0):** Hero unclipped inside frame (`|NDC X| <= 0.86`, including headshot recoil close-ups)?
 - **C5 (🔴 P0):** Face/hero stays clear above subtitle zone (bottom ~25% clean)?
 - **C6 (🟡 P1):** Head crown unclipped (`NDC Y <= 0.88`)?
-- **C7 (🟡 P1):** Bullet-Cam centers bullet cleanly (never tiny in corner)?
+- **C7 (🟡 P1):** Bullet-Cam centers bullet cleanly (never tiny in corner; `0` cut-blur smear)?
 - **C8 (🟡 P1):** Clean DoF separation (sharp hero, soft bokeh BG)?
-- **C9 (⚪ P2):** Motion blur active on fast projectiles/debris?
+- **C9 (⚪ P2):** Motion blur active on fast projectiles/debris (`motion_blur_position='START'` on impact cuts)?
 - **C10 (⚪ P2):** Shot variety across beats (macro, 3/4, wide, low-angle)?
 
 ## 3. Character — Face, Eyes, Hair, Clothes (F1–F10)
@@ -39,28 +39,28 @@
 - **F10 (🔴 P0):** Gripping hands make real contact with held objects (no air-grabbing)?
 
 ## 4. Expressions & Acting (E1–E6)
-- **E1 (🔴 P0):** Distinct facial expression shift per emotional beat (fear → shock → relief → sleep)?
+- **E1 (🔴 P0):** Distinct facial expression shift per emotional beat (fear → shock → relief → climax)?
 - **E2 (🟡 P1):** No shot statue-frozen >2s (breathing, blink, micro-motion)?
 - **E3 (⚪ P2):** Natural somatic blinks (3–5f every 3–5s)?
-- **E4 (🟡 P1):** Physical flinch/recoil on danger/impact?
+- **E4 (🟡 P1):** Physical flinch/recoil on danger/impact (centered straight-back recoil in headshot close-ups)?
 - **E5 (🟡 P1):** Smiles keep irises clear (no FACS lower-lid cover)?
 - **E6 (⚪ P2):** Shoulders/arms reinforce facial acting?
 
 ## 5. Animation & Physics (A1–A8)
 - **A1 (🔴 P0):** Zero unsupported mid-air floating props (unless actively thrown/falling)?
 - **A2 (🟡 P1):** Live gun cycle visible (trigger → hammer/slide recoil → brass eject → fireball)?
-- **A3 (🔴 P0):** Bullet path straight, continuous, physically aligned with impacts?
-- **A4 (🟡 P1):** Physical impact reaction (tear, bulge, dent, debris — never clean pass-through)?
+- **A3 (🔴 P0):** Bullet path straight, continuous, physically aligned (`<= 1mm` Act-1 ray error)?
+- **A4 (🟡 P1):** Physical impact reaction (3D see-through forehead hole, tear, bulge, dent — never clean pass-through)?
 - **A5 (🟡 P1):** Soft goods (pillows, duvet, cloth) look plush and deform organically?
-- **A6 (🟡 P1):** Rewind visibly plays in reverse (coaxial rings/trails clear)?
-- **A7 (⚪ P2):** Smooth ease-in/out motion (zero robotic pops/linear snaps)?
+- **A6 (🟡 P1):** Rewind visibly plays in reverse (coaxial shimmer/trails clear)?
+- **A7 (🟡 P1):** Smooth ease-in/out motion & ZERO inclusive last-frame (`f=TOTAL_FRAMES`) visibility pops?
 - **A8 (⚪ P2):** Zero stray sparks/debris left in frustum post-muzzle?
 
 ## 6. Lighting (L1–L6)
-- **L1 (🔴 P0):** Hero stays properly lit across entire shot (never blacks out post-flash)?
+- **L1 (🔴 P0):** Hero stays properly lit across entire shot (never blacks out post-flash or whites out on headshot)?
 - **L2 (🟡 P1):** Consistent color-contrast mood (e.g., warm lamp vs cool moonlight)?
 - **L3 (🟡 P1):** Clean rim separation between hero and backdrop?
-- **L4 (🟡 P1):** Zero blown-out white specular bar glitches?
+- **L4 (🟡 P1):** Zero blown-out white specular bar glitches or `+4 EV` macro cutaway light wash (`1.6–2.4W` cavity lights)?
 - **L5 (⚪ P2):** Real 4K `.exr` HDRI reflections on metal, glass, eyes?
 - **L6 (⚪ P2):** Soft, directionally consistent shadows?
 
@@ -73,25 +73,25 @@
 - **M6 (⚪ P2):** Realistic window night-sky/exterior depth (never flat MS-Paint blue)?
 - **M7 (⚪ P2):** Background supports hero without visual clutter?
 
-## 8. VFX — Fire, Smoke, X-Ray, Particles (V1–V6)
+## 8. VFX — Fire, Smoke, Cutaways, Particles (V1–V6)
 - **V1 (🟡 P1):** Amber-gold feathered AgX fireball (zero cream whiteout / hard lava-potato)?
 - **V2 (🟡 P1):** Fire anchored flush to muzzle crown & unclipped by frame edge?
-- **V3 (🔴 P0):** X-ray / cutaway interior filled with real material (cotton batting — NEVER black void)?
-- **V4 (🟡 P1):** Zero vertical ghost mesh slivers or bezel leaks in X-ray lens?
-- **V5 (🟡 P1):** Particles read realistically (barbed down feathers, fibrous cotton — zero pink spheres/paper strips)?
-- **V6 (⚪ P2):** Smoke soft, feathered, translucent?
+- **V3 (🔴 P0):** Cutaway / CNC teardown interior filled with real solid material (steel/PCBs/NiMH/cotton — NEVER black void or muddy X-ray)?
+- **V4 (🟡 P1):** Zero vertical ghost mesh slivers or bezel leaks in cutaways?
+- **V5 (🟡 P1):** Particles read realistically (solid shards, barbed down feathers, fibrous cotton — zero pink spheres/paper strips)?
+- **V6 (⚪ P2):** Smoke soft, feathered, translucent (incl. curling forehead smoke wisps)?
 
 ## 9. Audio — VO, SFX, BGM (S1–S10)
 - **S1 (🔴 P0):** VO cleanly `>= +6 dB` above SFX/BGM during speech?
-- **S2 (🔴 P0):** `-14.0 ± 0.15 LUFS`, True Peak `<= -1.5 dBFS`?
+- **S2 (🔴 P0):** `-14.0 ± 0.15 LUFS`, True Peak `<= -1.65 dBTP`?
 - **S3 (🔴 P0):** Every SFX locked `±1 frame` (`16 ms`) to visual peak?
 - **S4 (🟡 P1):** 100% real recorded CC0 Foley (`audit_sfx_script()` = 0 synth violations)?
-- **S5 (🟡 P1):** Real FluidSynth orchestral BGM (no cheap synth pads)?
+- **S5 (🟡 P1):** Commercial YouTube-safe Pro BGM (`src/studio_pro_bgm.py` Mixkit tracks — no cheap synth/GM MIDI pads)?
 - **S6 (🟡 P1):** Exact `250–400 ms` digital silence (`0.00000`) at climax?
 - **S7 (🟡 P1):** First `0.48s` speech-free for `0ms`-attack gunshot?
 - **S8 (🔴 P0):** Zero clipped/stuttered/cut words in VO?
-- **S9 (⚪ P2):** BGM arc fits emotion (tension → relief)?
-- **S10 (⚪ P2):** Clean audio tail fade (no abrupt cut)?
+- **S9 (⚪ P2):** BGM arc fits emotion (tension → payoff)?
+- **S10 (🔴 P0):** Zero background room-tone noise/hiss (`0.00000` silence floor between cues) & clean tail fade?
 
 ## 10. Subtitles & Delivery (T1–T5)
 - **T1 (🟡 P1):** `1–4` word single-line chunks?
