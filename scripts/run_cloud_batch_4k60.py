@@ -193,6 +193,7 @@ def main() -> int:
     ap.add_argument("--tag", default="v7_cinema"); ap.add_argument("--samples", type=int, default=14)
     ap.add_argument("--shards", type=int, default=4); ap.add_argument("--max-sec", type=int, default=172800)
     ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--stop-existing", action="store_true")
+    ap.add_argument("--skip-pack", action="store_true")
     a = ap.parse_args()
     compile(CLOUD_BATCH_PY, "<CLOUD_BATCH_PY>", "exec")
     m = re.search(r'W4K_SRC = """(.*?)"""', CLOUD_BATCH_PY, re.S)
@@ -216,17 +217,19 @@ def main() -> int:
             rem = [j["TrainingJobName"] for st in ("InProgress", "Stopping") for j in sm.list_training_jobs(StatusEquals=st, MaxResults=20)["TrainingJobSummaries"]]
             if not rem: break
             time.sleep(5)
-    print(f"[PACK] Packing {len(pending)} episode bundles to S3 in parallel...", flush=True)
-    with ThreadPoolExecutor(max_workers=4) as ex:
-        list(ex.map(lambda r: SM4K.pack_4k_code(r["slug"], a.tag), pending))
+    if not a.skip_pack:
+        print(f"[PACK] Packing {len(pending)} episode bundles to S3 in parallel...", flush=True)
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            list(ex.map(lambda r: SM4K.pack_4k_code(r["slug"], a.tag), pending))
     mkey = f"bundles/cloud_batch_4k_{a.tag}_{int(time.time())}.json"
     s3.put_object(Bucket=BUCKET, Key=mkey, Body=json.dumps(pending, indent=2).encode())
     train_uri = _upload_train_script(CLOUD_BATCH_PY, f"sm-code/b4k_cloud_batch_{a.tag}.tar.gz")
     ch = lambda n, u: {"ChannelName": n, "DataSource": {"S3DataSource": {"S3DataType": "S3Prefix", "S3Uri": u, "S3DataDistributionType": "FullyReplicated"}}}
-    used: set[str] = set()
+    safe_tag = re.sub(r"[^a-zA-Z0-9-]", "-", a.tag)[:8].strip("-")
+    used, launched = set(), 0
     for sid in range(a.shards):
         for it in [t for t in INSTANCE_POOL if t not in used] + INSTANCE_POOL:
-            jname = f"b4k-all-{a.tag[:8]}-s{sid}-{int(time.time()) % 1000000}"[:63].strip("-")
+            jname = re.sub(r"-+", "-", f"b4k-all-{safe_tag}-s{sid}-{int(time.time()) % 1000000}")[:63].strip("-")
             try:
                 sm.create_training_job(
                     TrainingJobName=jname, RoleArn=ROLE, AlgorithmSpecification={"TrainingImage": IMAGE, "TrainingInputMode": "File"},
@@ -238,8 +241,10 @@ def main() -> int:
                                      "tag": a.tag, "samples": str(a.samples), "shard_idx": str(sid),
                                      "num_shards": str(a.shards), "manifest_key": mkey},
                 )
-                used.add(it); print(f"[CLOUD BATCH LAUNCHED] shard {sid}/{a.shards} -> {jname} ({it}, KeepAlive=0, 48h autonomous)", flush=True); break
+                used.add(it); launched += 1
+                print(f"[CLOUD BATCH LAUNCHED] shard {sid}/{a.shards} -> {jname} ({it}, KeepAlive=0, 48h autonomous)", flush=True); break
             except Exception as ex: print(f"[WARN] shard {sid} {it}: {str(ex)[:160]}", flush=True)
+    if launched < a.shards: raise SystemExit(f"Only {launched}/{a.shards} cloud shards launched!")
     return 0
 
 
