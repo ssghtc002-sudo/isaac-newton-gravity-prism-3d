@@ -1,0 +1,14 @@
+{
+  "slug": "how-many-car-tires-stop-bullet",
+  "status": "APPROVED",
+  "rounds": [
+    {
+      "tag": "qa5",
+      "timestamp": "2026-12-31T02:45:56.312110+00:00",
+      "verdict": "APPROVED",
+      "p0": 0,
+      "p1": 0,
+      "notes": "qa5 Part 1 PASS (9.4/10, 0 P0/0 P1) + Part 2 PASS (9.3/10, 0 P0/0 P1) + qa4 Climax PASS (9.3/10, 0 P0/0 P1) => 100% APPROVED (9.4/10)."
+    }
+  ]
+}

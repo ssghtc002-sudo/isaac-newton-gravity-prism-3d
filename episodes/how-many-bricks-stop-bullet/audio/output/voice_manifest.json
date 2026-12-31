@@ -1,0 +1,390 @@
+{
+  "episode": "how-many-bricks-stop-bullet",
+  "audio_version": "v7",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 20.9,
+  "fps": 60,
+  "total_frames": 1254,
+  "lines": [
+    {
+      "id": "b1a_hook",
+      "text": "A 9mm blows a hollow cinderblock apart.",
+      "t0": 0.48,
+      "t1": 2.821,
+      "rate": "+8%",
+      "atempo": 1.0295,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.488,
+          "t1": 0.616
+        },
+        {
+          "text": "9mm",
+          "t0": 0.6267,
+          "t1": 1.3308
+        },
+        {
+          "text": "blows",
+          "t0": 1.3414,
+          "t1": 1.5761
+        },
+        {
+          "text": "a",
+          "t0": 1.5868,
+          "t1": 1.6295
+        },
+        {
+          "text": "hollow",
+          "t0": 1.6402,
+          "t1": 1.9602
+        },
+        {
+          "text": "cinderblock",
+          "t0": 1.9709,
+          "t1": 2.4723
+        },
+        {
+          "text": "apart",
+          "t0": 2.4936,
+          "t1": 2.803
+        }
+      ]
+    },
+    {
+      "id": "b1b_fail",
+      "text": "Thin walls explode, spraying deadly concrete spall out back.",
+      "t0": 2.94,
+      "t1": 5.8783,
+      "rate": "+8%",
+      "atempo": 1.0323,
+      "words": [
+        {
+          "text": "Thin",
+          "t0": 2.948,
+          "t1": 3.1887
+        },
+        {
+          "text": "walls",
+          "t0": 3.1991,
+          "t1": 3.4398
+        },
+        {
+          "text": "explode",
+          "t0": 3.4502,
+          "t1": 3.8792
+        },
+        {
+          "text": "spraying",
+          "t0": 3.9402,
+          "t1": 4.3285
+        },
+        {
+          "text": "deadly",
+          "t0": 4.3393,
+          "t1": 4.5982
+        },
+        {
+          "text": "concrete",
+          "t0": 4.609,
+          "t1": 5.0836
+        },
+        {
+          "text": "spall",
+          "t0": 5.0944,
+          "t1": 5.4504
+        },
+        {
+          "text": "out",
+          "t0": 5.4612,
+          "t1": 5.5799
+        },
+        {
+          "text": "back",
+          "t0": 5.5906,
+          "t1": 5.8603
+        }
+      ]
+    },
+    {
+      "id": "b2_pivot",
+      "text": "Now rewind, and stack two solid red clay bricks.",
+      "t0": 6.0,
+      "t1": 8.4141,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Now",
+          "t0": 6.008,
+          "t1": 6.2111
+        },
+        {
+          "text": "rewind",
+          "t0": 6.2217,
+          "t1": 6.6172
+        },
+        {
+          "text": "and",
+          "t0": 6.6832,
+          "t1": 6.85
+        },
+        {
+          "text": "stack",
+          "t0": 6.8611,
+          "t1": 7.1169
+        },
+        {
+          "text": "two",
+          "t0": 7.1281,
+          "t1": 7.2727
+        },
+        {
+          "text": "solid",
+          "t0": 7.2838,
+          "t1": 7.6509
+        },
+        {
+          "text": "red",
+          "t0": 7.662,
+          "t1": 7.8399
+        },
+        {
+          "text": "clay",
+          "t0": 7.8511,
+          "t1": 8.029
+        },
+        {
+          "text": "bricks",
+          "t0": 8.0401,
+          "t1": 8.3961
+        }
+      ]
+    },
+    {
+      "id": "b3_cutaway",
+      "text": "Brick one cracks, absorbing the shock and flattening the bullet.",
+      "t0": 9.32,
+      "t1": 11.9419,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Brick",
+          "t0": 9.328,
+          "t1": 9.5577
+        },
+        {
+          "text": "one",
+          "t0": 9.5687,
+          "t1": 9.7328
+        },
+        {
+          "text": "cracks",
+          "t0": 9.7438,
+          "t1": 10.1267
+        },
+        {
+          "text": "absorbing",
+          "t0": 10.1877,
+          "t1": 10.6406
+        },
+        {
+          "text": "the",
+          "t0": 10.6514,
+          "t1": 10.7053
+        },
+        {
+          "text": "shock",
+          "t0": 10.7161,
+          "t1": 11.072
+        },
+        {
+          "text": "and",
+          "t0": 11.1043,
+          "t1": 11.1798
+        },
+        {
+          "text": "flattening",
+          "t0": 11.1906,
+          "t1": 11.5465
+        },
+        {
+          "text": "the",
+          "t0": 11.5573,
+          "t1": 11.622
+        },
+        {
+          "text": "bullet",
+          "t0": 11.6327,
+          "t1": 11.9239
+        }
+      ]
+    },
+    {
+      "id": "b4_crumble",
+      "text": "Dense baked clay crumbles inward, soaking up its leftover force.",
+      "t0": 12.16,
+      "t1": 15.0256,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Dense",
+          "t0": 12.168,
+          "t1": 12.4487
+        },
+        {
+          "text": "baked",
+          "t0": 12.4595,
+          "t1": 12.6431
+        },
+        {
+          "text": "clay",
+          "t0": 12.6539,
+          "t1": 12.8159
+        },
+        {
+          "text": "crumbles",
+          "t0": 12.8266,
+          "t1": 13.1938
+        },
+        {
+          "text": "inward",
+          "t0": 13.2046,
+          "t1": 13.5609
+        },
+        {
+          "text": "soaking",
+          "t0": 13.6219,
+          "t1": 14.0116
+        },
+        {
+          "text": "up",
+          "t0": 14.0225,
+          "t1": 14.1307
+        },
+        {
+          "text": "its",
+          "t0": 14.1415,
+          "t1": 14.2498
+        },
+        {
+          "text": "leftover",
+          "t0": 14.2606,
+          "t1": 14.6287
+        },
+        {
+          "text": "force",
+          "t0": 14.6395,
+          "t1": 15.0076
+        }
+      ]
+    },
+    {
+      "id": "b5a_climax",
+      "text": "Deep in brick two, the slug",
+      "t0": 15.24,
+      "t1": 16.5347,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Deep",
+          "t0": 15.248,
+          "t1": 15.4747
+        },
+        {
+          "text": "in",
+          "t0": 15.4861,
+          "t1": 15.5654
+        },
+        {
+          "text": "brick",
+          "t0": 15.5768,
+          "t1": 15.7582
+        },
+        {
+          "text": "two",
+          "t0": 15.7695,
+          "t1": 16.0075
+        },
+        {
+          "text": "the",
+          "t0": 16.0635,
+          "t1": 16.1916
+        },
+        {
+          "text": "slug",
+          "t0": 16.2015,
+          "t1": 16.5168
+        }
+      ]
+    },
+    {
+      "id": "b5b_stop",
+      "text": "stops dead.",
+      "t0": 17.12,
+      "t1": 17.8043,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "stops",
+          "t0": 17.128,
+          "t1": 17.5314
+        },
+        {
+          "text": "dead",
+          "t0": 17.5421,
+          "t1": 17.7863
+        }
+      ]
+    },
+    {
+      "id": "b6_payoff",
+      "text": "The red dust settles, and you smile.",
+      "t0": 17.96,
+      "t1": 19.5998,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 17.968,
+          "t1": 18.1197
+        },
+        {
+          "text": "red",
+          "t0": 18.1305,
+          "t1": 18.3147
+        },
+        {
+          "text": "dust",
+          "t0": 18.3255,
+          "t1": 18.5205
+        },
+        {
+          "text": "settles",
+          "t0": 18.5314,
+          "t1": 18.8889
+        },
+        {
+          "text": "and",
+          "t0": 18.9499,
+          "t1": 19.1129
+        },
+        {
+          "text": "you",
+          "t0": 19.1231,
+          "t1": 19.1945
+        },
+        {
+          "text": "smile",
+          "t0": 19.2047,
+          "t1": 19.5819
+        }
+      ]
+    }
+  ]
+}

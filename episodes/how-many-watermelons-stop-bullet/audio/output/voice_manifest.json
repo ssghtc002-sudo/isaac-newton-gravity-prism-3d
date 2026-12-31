@@ -1,0 +1,390 @@
+{
+  "episode": "how-many-watermelons-stop-bullet",
+  "audio_version": "v7",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 22.0,
+  "fps": 60,
+  "total_frames": 1320,
+  "lines": [
+    {
+      "id": "b1a_hook",
+      "text": "A 9mm detonates a watermelon into crimson mist.",
+      "t0": 0.48,
+      "t1": 3.3648,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.488,
+          "t1": 0.6104
+        },
+        {
+          "text": "9mm",
+          "t0": 0.6215,
+          "t1": 1.3557
+        },
+        {
+          "text": "detonates",
+          "t0": 1.3668,
+          "t1": 1.745
+        },
+        {
+          "text": "a",
+          "t0": 1.7561,
+          "t1": 1.8006
+        },
+        {
+          "text": "watermelon",
+          "t0": 1.8118,
+          "t1": 2.3791
+        },
+        {
+          "text": "into",
+          "t0": 2.3902,
+          "t1": 2.6349
+        },
+        {
+          "text": "crimson",
+          "t0": 2.646,
+          "t1": 3.0131
+        },
+        {
+          "text": "mist",
+          "t0": 3.0242,
+          "t1": 3.3468
+        }
+      ]
+    },
+    {
+      "id": "b1b_fail",
+      "text": "It's 92 percent water, so impact blows it apart.",
+      "t0": 3.5,
+      "t1": 6.1428,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It's",
+          "t0": 3.508,
+          "t1": 3.7132
+        },
+        {
+          "text": "92 percent",
+          "t0": 3.724,
+          "t1": 4.4906
+        },
+        {
+          "text": "water",
+          "t0": 4.5014,
+          "t1": 4.8254
+        },
+        {
+          "text": "so",
+          "t0": 4.8864,
+          "t1": 5.1673
+        },
+        {
+          "text": "impact",
+          "t0": 5.1778,
+          "t1": 5.5004
+        },
+        {
+          "text": "blows",
+          "t0": 5.5108,
+          "t1": 5.7189
+        },
+        {
+          "text": "it",
+          "t0": 5.7293,
+          "t1": 5.8126
+        },
+        {
+          "text": "apart",
+          "t0": 5.823,
+          "t1": 6.1248
+        }
+      ]
+    },
+    {
+      "id": "b2_pivot",
+      "text": "Now rewind, and line up five ripe watermelons tight.",
+      "t0": 6.29,
+      "t1": 8.879,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Now",
+          "t0": 6.298,
+          "t1": 6.4935
+        },
+        {
+          "text": "rewind",
+          "t0": 6.5038,
+          "t1": 6.8845
+        },
+        {
+          "text": "and",
+          "t0": 6.9455,
+          "t1": 7.1403
+        },
+        {
+          "text": "line",
+          "t0": 7.1511,
+          "t1": 7.3892
+        },
+        {
+          "text": "up",
+          "t0": 7.4,
+          "t1": 7.5191
+        },
+        {
+          "text": "five",
+          "t0": 7.5299,
+          "t1": 7.8329
+        },
+        {
+          "text": "ripe",
+          "t0": 7.8438,
+          "t1": 8.0494
+        },
+        {
+          "text": "watermelons",
+          "t0": 8.0602,
+          "t1": 8.5797
+        },
+        {
+          "text": "tight",
+          "t0": 8.5905,
+          "t1": 8.8611
+        }
+      ]
+    },
+    {
+      "id": "b3_tear1",
+      "text": "Slice the row open to see water drag work.",
+      "t0": 9.72,
+      "t1": 11.9322,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Slice",
+          "t0": 9.728,
+          "t1": 10.1399
+        },
+        {
+          "text": "the",
+          "t0": 10.1505,
+          "t1": 10.2244
+        },
+        {
+          "text": "row",
+          "t0": 10.235,
+          "t1": 10.4357
+        },
+        {
+          "text": "open",
+          "t0": 10.4462,
+          "t1": 10.7103
+        },
+        {
+          "text": "to",
+          "t0": 10.7713,
+          "t1": 10.9114
+        },
+        {
+          "text": "see",
+          "t0": 10.9222,
+          "t1": 11.0947
+        },
+        {
+          "text": "water",
+          "t0": 11.1055,
+          "t1": 11.3535
+        },
+        {
+          "text": "drag",
+          "t0": 11.3643,
+          "t1": 11.6231
+        },
+        {
+          "text": "work",
+          "t0": 11.6339,
+          "t1": 11.9142
+        }
+      ]
+    },
+    {
+      "id": "b4_tear2",
+      "text": "Dense liquid hits 800 times harder than air, draining speed.",
+      "t0": 12.07,
+      "t1": 15.2728,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Dense",
+          "t0": 12.078,
+          "t1": 12.3584
+        },
+        {
+          "text": "liquid",
+          "t0": 12.3696,
+          "t1": 12.6164
+        },
+        {
+          "text": "hits",
+          "t0": 12.6276,
+          "t1": 12.8632
+        },
+        {
+          "text": "800",
+          "t0": 12.953,
+          "t1": 13.4577
+        },
+        {
+          "text": "times",
+          "t0": 13.4689,
+          "t1": 13.7382
+        },
+        {
+          "text": "harder",
+          "t0": 13.7494,
+          "t1": 14.041
+        },
+        {
+          "text": "than",
+          "t0": 14.0523,
+          "t1": 14.2205
+        },
+        {
+          "text": "air",
+          "t0": 14.2317,
+          "t1": 14.501
+        },
+        {
+          "text": "draining",
+          "t0": 14.5619,
+          "t1": 14.9389
+        },
+        {
+          "text": "speed",
+          "t0": 14.9491,
+          "t1": 15.2548
+        }
+      ]
+    },
+    {
+      "id": "b5a_pre",
+      "text": "Melons one through four explode, until melon five",
+      "t0": 15.41,
+      "t1": 17.9682,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Melons",
+          "t0": 15.418,
+          "t1": 15.8064
+        },
+        {
+          "text": "one",
+          "t0": 15.8179,
+          "t1": 16.0577
+        },
+        {
+          "text": "through",
+          "t0": 16.0692,
+          "t1": 16.2748
+        },
+        {
+          "text": "four",
+          "t0": 16.2862,
+          "t1": 16.469
+        },
+        {
+          "text": "explode",
+          "t0": 16.4804,
+          "t1": 16.9374
+        },
+        {
+          "text": "until",
+          "t0": 16.9984,
+          "t1": 17.3263
+        },
+        {
+          "text": "melon",
+          "t0": 17.3368,
+          "t1": 17.5695
+        },
+        {
+          "text": "five",
+          "t0": 17.5801,
+          "t1": 17.9503
+        }
+      ]
+    },
+    {
+      "id": "b5b_stop",
+      "text": "stops it dead.",
+      "t0": 18.4,
+      "t1": 19.1361,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "stops",
+          "t0": 18.408,
+          "t1": 18.7846
+        },
+        {
+          "text": "it",
+          "t0": 18.7953,
+          "t1": 18.8707
+        },
+        {
+          "text": "dead",
+          "t0": 18.8814,
+          "t1": 19.1181
+        }
+      ]
+    },
+    {
+      "id": "b6_pay",
+      "text": "You survive, soaked in juice.",
+      "t0": 19.27,
+      "t1": 20.6279,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "You",
+          "t0": 19.278,
+          "t1": 19.4321
+        },
+        {
+          "text": "survive",
+          "t0": 19.4431,
+          "t1": 19.8394
+        },
+        {
+          "text": "soaked",
+          "t0": 19.8614,
+          "t1": 20.1145
+        },
+        {
+          "text": "in",
+          "t0": 20.1255,
+          "t1": 20.2246
+        },
+        {
+          "text": "juice",
+          "t0": 20.2356,
+          "t1": 20.6099
+        }
+      ]
+    }
+  ]
+}

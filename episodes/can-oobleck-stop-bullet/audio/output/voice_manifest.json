@@ -1,0 +1,395 @@
+{
+  "episode": "can-oobleck-stop-bullet",
+  "audio_version": "v7",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 22.4,
+  "fps": 60,
+  "total_frames": 1344,
+  "lines": [
+    {
+      "id": "b1a_hook",
+      "text": "A 9mm rips through water, yet oobleck feels softer.",
+      "t0": 0.48,
+      "t1": 2.9798,
+      "rate": "+10%",
+      "atempo": 1.1367,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.488,
+          "t1": 0.6116
+        },
+        {
+          "text": "9mm",
+          "t0": 0.6211,
+          "t1": 1.2202
+        },
+        {
+          "text": "rips",
+          "t0": 1.2297,
+          "t1": 1.4389
+        },
+        {
+          "text": "through",
+          "t0": 1.4484,
+          "t1": 1.6006
+        },
+        {
+          "text": "water",
+          "t0": 1.6101,
+          "t1": 1.8859
+        },
+        {
+          "text": "yet",
+          "t0": 1.9469,
+          "t1": 2.1591
+        },
+        {
+          "text": "oobleck",
+          "t0": 2.1775,
+          "t1": 2.3805
+        },
+        {
+          "text": "feels",
+          "t0": 2.3897,
+          "t1": 2.5651
+        },
+        {
+          "text": "softer",
+          "t0": 2.5743,
+          "t1": 2.9618
+        }
+      ]
+    },
+    {
+      "id": "b1b_dip",
+      "text": "Dip your finger in slowly, and smooth cornstarch glides aside.",
+      "t0": 3.1,
+      "t1": 6.1855,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Dip",
+          "t0": 3.108,
+          "t1": 3.3053
+        },
+        {
+          "text": "your",
+          "t0": 3.3162,
+          "t1": 3.4149
+        },
+        {
+          "text": "finger",
+          "t0": 3.4259,
+          "t1": 3.7108
+        },
+        {
+          "text": "in",
+          "t0": 3.7218,
+          "t1": 3.8533
+        },
+        {
+          "text": "slowly",
+          "t0": 3.8643,
+          "t1": 4.2479
+        },
+        {
+          "text": "and",
+          "t0": 4.3088,
+          "t1": 4.4958
+        },
+        {
+          "text": "smooth",
+          "t0": 4.5068,
+          "t1": 4.8038
+        },
+        {
+          "text": "cornstarch",
+          "t0": 4.8148,
+          "t1": 5.3977
+        },
+        {
+          "text": "glides",
+          "t0": 5.4087,
+          "t1": 5.7277
+        },
+        {
+          "text": "aside",
+          "t0": 5.7386,
+          "t1": 6.1676
+        }
+      ]
+    },
+    {
+      "id": "b2_pivot",
+      "text": "Now rewind, and fire into twelve inches of oobleck.",
+      "t0": 6.36,
+      "t1": 8.9976,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Now",
+          "t0": 6.368,
+          "t1": 6.5711
+        },
+        {
+          "text": "rewind",
+          "t0": 6.5817,
+          "t1": 6.9772
+        },
+        {
+          "text": "and",
+          "t0": 7.0432,
+          "t1": 7.2233
+        },
+        {
+          "text": "fire",
+          "t0": 7.2346,
+          "t1": 7.5948
+        },
+        {
+          "text": "into",
+          "t0": 7.6061,
+          "t1": 7.7975
+        },
+        {
+          "text": "twelve",
+          "t0": 7.8087,
+          "t1": 8.169
+        },
+        {
+          "text": "inches",
+          "t0": 8.2028,
+          "t1": 8.5406
+        },
+        {
+          "text": "of",
+          "t0": 8.5518,
+          "t1": 8.6419
+        },
+        {
+          "text": "oobleck",
+          "t0": 8.6531,
+          "t1": 8.9796
+        }
+      ]
+    },
+    {
+      "id": "b3_cutaway",
+      "text": "Hit at bullet speed, water can't escape between the grains.",
+      "t0": 9.88,
+      "t1": 12.5275,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Hit",
+          "t0": 9.888,
+          "t1": 10.0806
+        },
+        {
+          "text": "at",
+          "t0": 10.0913,
+          "t1": 10.1769
+        },
+        {
+          "text": "bullet",
+          "t0": 10.1876,
+          "t1": 10.423
+        },
+        {
+          "text": "speed",
+          "t0": 10.4337,
+          "t1": 10.7548
+        },
+        {
+          "text": "water",
+          "t0": 10.8157,
+          "t1": 11.1502
+        },
+        {
+          "text": "can't",
+          "t0": 11.161,
+          "t1": 11.3336
+        },
+        {
+          "text": "escape",
+          "t0": 11.3443,
+          "t1": 11.6464
+        },
+        {
+          "text": "between",
+          "t0": 11.6572,
+          "t1": 11.9377
+        },
+        {
+          "text": "the",
+          "t0": 11.9485,
+          "t1": 12.0025
+        },
+        {
+          "text": "grains",
+          "t0": 12.0132,
+          "t1": 12.5095
+        }
+      ]
+    },
+    {
+      "id": "b4_jam",
+      "text": "Shear thickening jams those starch grains into cracked solid rock.",
+      "t0": 12.74,
+      "t1": 15.8784,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Shear",
+          "t0": 12.748,
+          "t1": 13.0626
+        },
+        {
+          "text": "thickening",
+          "t0": 13.0739,
+          "t1": 13.3773
+        },
+        {
+          "text": "jams",
+          "t0": 13.3885,
+          "t1": 13.7368
+        },
+        {
+          "text": "those",
+          "t0": 13.748,
+          "t1": 13.9053
+        },
+        {
+          "text": "starch",
+          "t0": 13.9166,
+          "t1": 14.2537
+        },
+        {
+          "text": "grains",
+          "t0": 14.2649,
+          "t1": 14.6245
+        },
+        {
+          "text": "into",
+          "t0": 14.6357,
+          "t1": 14.8829
+        },
+        {
+          "text": "cracked",
+          "t0": 14.8942,
+          "t1": 15.265
+        },
+        {
+          "text": "solid",
+          "t0": 15.2762,
+          "t1": 15.6021
+        },
+        {
+          "text": "rock",
+          "t0": 15.6133,
+          "t1": 15.8605
+        }
+      ]
+    },
+    {
+      "id": "b5a_climax",
+      "text": "In microseconds, the spinning 9mm",
+      "t0": 16.06,
+      "t1": 17.8738,
+      "rate": "+28%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "In",
+          "t0": 16.068,
+          "t1": 16.2017
+        },
+        {
+          "text": "microseconds",
+          "t0": 16.2106,
+          "t1": 16.7452
+        },
+        {
+          "text": "the",
+          "t0": 16.8012,
+          "t1": 16.9085
+        },
+        {
+          "text": "spinning",
+          "t0": 16.9174,
+          "t1": 17.1587
+        },
+        {
+          "text": "9mm",
+          "t0": 17.1676,
+          "t1": 17.8558
+        }
+      ]
+    },
+    {
+      "id": "b5b_stop",
+      "text": "stops dead.",
+      "t0": 18.32,
+      "t1": 19.0043,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "stops",
+          "t0": 18.328,
+          "t1": 18.7315
+        },
+        {
+          "text": "dead",
+          "t0": 18.7421,
+          "t1": 18.9864
+        }
+      ]
+    },
+    {
+      "id": "b6_payoff",
+      "text": "Kitchen cornstarch just outsmarted a gun.",
+      "t0": 19.14,
+      "t1": 21.1011,
+      "rate": "+8%",
+      "atempo": 1.0588,
+      "words": [
+        {
+          "text": "Kitchen",
+          "t0": 19.148,
+          "t1": 19.4618
+        },
+        {
+          "text": "cornstarch",
+          "t0": 19.4723,
+          "t1": 20.0476
+        },
+        {
+          "text": "just",
+          "t0": 20.058,
+          "t1": 20.2777
+        },
+        {
+          "text": "outsmarted",
+          "t0": 20.2881,
+          "t1": 20.717
+        },
+        {
+          "text": "a",
+          "t0": 20.7274,
+          "t1": 20.7693
+        },
+        {
+          "text": "gun",
+          "t0": 20.7797,
+          "t1": 21.0831
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,405 @@
+{
+  "episode": "how-many-car-tires-stop-bullet",
+  "audio_version": "v7",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 22.2,
+  "fps": 60,
+  "total_frames": 1332,
+  "lines": [
+    {
+      "id": "b1a_hook",
+      "text": "A 9mm blows clean through a tire's thin sidewalls.",
+      "t0": 0.48,
+      "t1": 3.0533,
+      "rate": "+32%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.488,
+          "t1": 0.5881
+        },
+        {
+          "text": "9mm",
+          "t0": 0.5972,
+          "t1": 1.1794
+        },
+        {
+          "text": "blows",
+          "t0": 1.1885,
+          "t1": 1.4614
+        },
+        {
+          "text": "clean",
+          "t0": 1.4705,
+          "t1": 1.7253
+        },
+        {
+          "text": "through",
+          "t0": 1.7435,
+          "t1": 1.8709
+        },
+        {
+          "text": "a",
+          "t0": 1.88,
+          "t1": 1.9254
+        },
+        {
+          "text": "tire's",
+          "t0": 1.9345,
+          "t1": 2.2984
+        },
+        {
+          "text": "thin",
+          "t0": 2.3076,
+          "t1": 2.5168
+        },
+        {
+          "text": "sidewalls",
+          "t0": 2.5259,
+          "t1": 3.0353
+        }
+      ]
+    },
+    {
+      "id": "b1b_fail",
+      "text": "Air blasts out as the slug punches clean through both.",
+      "t0": 3.16,
+      "t1": 5.5487,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Air",
+          "t0": 3.168,
+          "t1": 3.3899
+        },
+        {
+          "text": "blasts",
+          "t0": 3.4009,
+          "t1": 3.7004
+        },
+        {
+          "text": "out",
+          "t0": 3.7115,
+          "t1": 3.8336
+        },
+        {
+          "text": "as",
+          "t0": 3.8446,
+          "t1": 3.9222
+        },
+        {
+          "text": "the",
+          "t0": 3.9334,
+          "t1": 4.011
+        },
+        {
+          "text": "slug",
+          "t0": 4.0221,
+          "t1": 4.3438
+        },
+        {
+          "text": "punches",
+          "t0": 4.3549,
+          "t1": 4.7431
+        },
+        {
+          "text": "clean",
+          "t0": 4.7542,
+          "t1": 5.0537
+        },
+        {
+          "text": "through",
+          "t0": 5.0648,
+          "t1": 5.209
+        },
+        {
+          "text": "both",
+          "t0": 5.2201,
+          "t1": 5.5307
+        }
+      ]
+    },
+    {
+      "id": "b2_pivot",
+      "text": "Now rewind, and stack three thick steel-belted treads tight.",
+      "t0": 5.78,
+      "t1": 8.5143,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Now",
+          "t0": 5.788,
+          "t1": 5.9911
+        },
+        {
+          "text": "rewind",
+          "t0": 6.0017,
+          "t1": 6.3972
+        },
+        {
+          "text": "and",
+          "t0": 6.4632,
+          "t1": 6.651
+        },
+        {
+          "text": "stack",
+          "t0": 6.6621,
+          "t1": 6.9383
+        },
+        {
+          "text": "three",
+          "t0": 6.9494,
+          "t1": 7.1704
+        },
+        {
+          "text": "thick",
+          "t0": 7.1814,
+          "t1": 7.4024
+        },
+        {
+          "text": "steel-belted",
+          "t0": 7.4135,
+          "t1": 7.9328
+        },
+        {
+          "text": "treads",
+          "t0": 7.9439,
+          "t1": 8.2311
+        },
+        {
+          "text": "tight",
+          "t0": 8.2422,
+          "t1": 8.4963
+        }
+      ]
+    },
+    {
+      "id": "b3_cutaway",
+      "text": "Hidden under heavy rubber sit layers of braided steel wire.",
+      "t0": 9.42,
+      "t1": 12.1404,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Hidden",
+          "t0": 9.428,
+          "t1": 9.6841
+        },
+        {
+          "text": "under",
+          "t0": 9.6952,
+          "t1": 9.8734
+        },
+        {
+          "text": "heavy",
+          "t0": 9.8845,
+          "t1": 10.1963
+        },
+        {
+          "text": "rubber",
+          "t0": 10.2074,
+          "t1": 10.4857
+        },
+        {
+          "text": "sit",
+          "t0": 10.4969,
+          "t1": 10.7084
+        },
+        {
+          "text": "layers",
+          "t0": 10.7195,
+          "t1": 11.0424
+        },
+        {
+          "text": "of",
+          "t0": 11.0536,
+          "t1": 11.1649
+        },
+        {
+          "text": "braided",
+          "t0": 11.176,
+          "t1": 11.4544
+        },
+        {
+          "text": "steel",
+          "t0": 11.4655,
+          "t1": 11.7773
+        },
+        {
+          "text": "wire",
+          "t0": 11.7884,
+          "t1": 12.1224
+        }
+      ]
+    },
+    {
+      "id": "b4_tumble",
+      "text": "Snapped wires peel loose, snagging and tumbling the spinning slug.",
+      "t0": 12.38,
+      "t1": 15.2199,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Snapped",
+          "t0": 12.388,
+          "t1": 12.7764
+        },
+        {
+          "text": "wires",
+          "t0": 12.7872,
+          "t1": 13.0245
+        },
+        {
+          "text": "peel",
+          "t0": 13.0353,
+          "t1": 13.2187
+        },
+        {
+          "text": "loose",
+          "t0": 13.2295,
+          "t1": 13.4884
+        },
+        {
+          "text": "snagging",
+          "t0": 13.5494,
+          "t1": 14.0386
+        },
+        {
+          "text": "and",
+          "t0": 14.0495,
+          "t1": 14.1148
+        },
+        {
+          "text": "tumbling",
+          "t0": 14.1256,
+          "t1": 14.4517
+        },
+        {
+          "text": "the",
+          "t0": 14.4626,
+          "t1": 14.5387
+        },
+        {
+          "text": "spinning",
+          "t0": 14.5496,
+          "t1": 14.8431
+        },
+        {
+          "text": "slug",
+          "t0": 14.854,
+          "t1": 15.2019
+        }
+      ]
+    },
+    {
+      "id": "b5a_climax",
+      "text": "Sideways inside tread three, the bullet",
+      "t0": 15.42,
+      "t1": 17.3703,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Sideways",
+          "t0": 15.428,
+          "t1": 16.0265
+        },
+        {
+          "text": "inside",
+          "t0": 16.0376,
+          "t1": 16.4144
+        },
+        {
+          "text": "tread",
+          "t0": 16.4255,
+          "t1": 16.6693
+        },
+        {
+          "text": "three",
+          "t0": 16.6804,
+          "t1": 16.9021
+        },
+        {
+          "text": "the",
+          "t0": 16.958,
+          "t1": 17.0864
+        },
+        {
+          "text": "bullet",
+          "t0": 17.0956,
+          "t1": 17.3524
+        }
+      ]
+    },
+    {
+      "id": "b5b_stop",
+      "text": "gets trapped.",
+      "t0": 17.92,
+      "t1": 18.5254,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "gets",
+          "t0": 17.928,
+          "t1": 18.1516
+        },
+        {
+          "text": "trapped",
+          "t0": 18.1618,
+          "t1": 18.5074
+        }
+      ]
+    },
+    {
+      "id": "b6_payoff",
+      "text": "Three spare tires just became body armor.",
+      "t0": 18.76,
+      "t1": 20.8201,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Three",
+          "t0": 18.768,
+          "t1": 19.0152
+        },
+        {
+          "text": "spare",
+          "t0": 19.0265,
+          "t1": 19.2849
+        },
+        {
+          "text": "tires",
+          "t0": 19.2962,
+          "t1": 19.6446
+        },
+        {
+          "text": "just",
+          "t0": 19.6558,
+          "t1": 19.8581
+        },
+        {
+          "text": "became",
+          "t0": 19.8693,
+          "t1": 20.1615
+        },
+        {
+          "text": "body",
+          "t0": 20.1727,
+          "t1": 20.4537
+        },
+        {
+          "text": "armor",
+          "t0": 20.4649,
+          "t1": 20.8021
+        }
+      ]
+    }
+  ]
+}

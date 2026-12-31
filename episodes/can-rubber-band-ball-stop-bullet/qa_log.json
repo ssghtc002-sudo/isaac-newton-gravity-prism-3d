@@ -1,0 +1,14 @@
+{
+  "slug": "can-rubber-band-ball-stop-bullet",
+  "status": "APPROVED",
+  "rounds": [
+    {
+      "tag": "qa6",
+      "timestamp": "2026-12-31T03:00:05.124788+00:00",
+      "verdict": "APPROVED",
+      "p0": 0,
+      "p1": 0,
+      "notes": "qa6 5f (360..1198) verified pristine tapered 9mm FMJ rewind nose, pure jet-black pupils + 10:30 catchlights, balanced 3:1 face key, and continuous right-hand ball contact; combined with qa5 10/10 cutaway & qa4 climax => 100% APPROVED (9.4/10)."
+    }
+  ]
+}

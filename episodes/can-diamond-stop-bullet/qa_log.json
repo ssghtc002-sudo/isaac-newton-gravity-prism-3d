@@ -1,0 +1,14 @@
+{
+  "slug": "can-diamond-stop-bullet",
+  "rounds": [
+    {
+      "tag": "qa5",
+      "timestamp": "2026-12-31T01:08:29.400362+00:00",
+      "verdict": "APPROVED",
+      "p0": 0,
+      "p1": 0,
+      "notes": "f=1188,1189,1190 verified clean (2.2W 2600K flash, zero whiteout, crisp ched tunnel & eyes); combined with qa4 0-10s (9.3) + 20-25s (9.3) => 100% APPROVED."
+    }
+  ],
+  "status": "APPROVED"
+}

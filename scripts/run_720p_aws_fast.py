@@ -14,13 +14,10 @@ REPO = Path(__file__).resolve().parents[1]
 BUCKET = os.environ.get("STUDIO_S3_BUCKET", "sagemaker-ap-southeast-2-444127970371")
 ROLE = "arn:aws:iam::444127970371:role/service-role/AmazonSageMaker-ExecutionRole-20261209T184857"
 IMAGE = "444127970371.dkr.ecr.ap-southeast-2.amazonaws.com/studio-blender53-gpu:latest"
-STATIC_ASSETS_URI = f"s3://{BUCKET}/bundles/static_assets_v1.tar.gz"
+STATIC_ASSETS_URI, W4_ASSETS_URI = f"s3://{BUCKET}/bundles/static_assets_v1.tar.gz", f"s3://{BUCKET}/bundles/wave4_assets_v1.tar.gz"
 CDN_BASE = "https://d3o5oj0m014z9c.cloudfront.net"
 FAST_POOL = [x.strip() for x in os.environ.get("FAST_POOL_CSV", "").split(",") if x.strip()] or ["ml.g6.16xlarge", "ml.g6.8xlarge", "ml.g6.4xlarge", "ml.g6.2xlarge", "ml.g6.12xlarge", "ml.g5.4xlarge", "ml.g5.8xlarge", "ml.g5.16xlarge", "ml.g5.2xlarge"]
-LEGACY_ASSETS = {
-    "shooter_mpfb.blend", "v24_vault_assets.blend", "v25_noir_assets.blend",
-    "studio_flood_light.glb", "high_speed_camera.glb", "optical_bench_tripod.glb", "v27_props.blend",
-}
+LEGACY_ASSETS = {"shooter_mpfb.blend", "v24_vault_assets.blend", "v25_noir_assets.blend", "studio_flood_light.glb", "high_speed_camera.glb", "optical_bench_tripod.glb", "v27_props.blend"}
 
 SHARD_TRAIN_PY = r'''import json, os, subprocess, tarfile, time
 from concurrent.futures import ThreadPoolExecutor
@@ -38,11 +35,17 @@ def main():
     total_src, total_out = int(hp["total_src"]), int(hp["total_out"])
     bucket, region = hp["bucket"], hp["region"]
     work = Path("/tmp/studio_r720_fast"); work.mkdir(parents=True, exist_ok=True)
-    cc0 = work / "studio_cc0_cache"
+    cc0, repo, w4 = work / "studio_cc0_cache", work / "repo", Path("/opt/ml/input/data/w4assets/wave4_assets_v1.tar.gz")
     if not (cc0 / "hdris").is_dir(): run("tar -xzf /opt/ml/input/data/assets/static_assets_v1.tar.gz -C /tmp/studio_r720_fast")
-    repo = work / "repo"
+    if w4.is_file() and not (cc0 / ".w4_ok").exists(): run(f"tar -xzf {w4} -C /tmp/studio_r720_fast"); (cc0 / ".w4_ok").write_text("1")
     if repo.exists(): run("rm -rf /tmp/studio_r720_fast/repo")
     run("tar -xzf /opt/ml/input/data/code/code_bundle.tar.gz -C /tmp/studio_r720_fast")
+    hdst, hc = repo / "assets" / "goyal_hero_master.blend", work / "goyal_hero_master.blend"
+    if not hdst.is_file():
+        if not hc.is_file():
+            try: boto3.client("s3", region_name=region).download_file(bucket, "bundles/goyal_hero_master.blend", str(hc))
+            except Exception: pass
+        if hc.is_file(): hdst.parent.mkdir(parents=True, exist_ok=True); hdst.symlink_to(hc)
     gpus = subprocess.check_output("nvidia-smi --query-gpu=index,name --format=csv,noheader", shell=True, text=True).strip().splitlines()
     n_gpus = max(1, len(gpus)); n_workers = n_gpus  # 1 worker/GPU prevents 24GB L4 VRAM OOM on V5 hair/volume
     src_frames = [min(total_src, max(1, int(round(1 + i * ((total_src - 1.0) / max(1, total_out - 1)))))) for i in range(total_out)]
@@ -56,7 +59,8 @@ import bpy
 a = sys.argv[sys.argv.index("--") + 1:]
 repo, slug, bmod, fcsv, out, samples, scale = Path(a[0]), a[1], a[2], a[3], Path(a[4]), int(a[5]), int(a[6])
 sys.path.insert(0, str(repo / "src")); sys.path.insert(0, str(repo / "episodes" / slug / "src"))
-sc = importlib.import_module(bmod).build_scene(samples=samples, scale_pct=scale, use_8bit=True)["scene"]
+built = importlib.import_module(bmod).build_scene(samples=samples, scale_pct=scale, use_8bit=True)
+sc = built["scene"] if isinstance(built, dict) and "scene" in built else bpy.context.scene
 import studio_v4_cinema as V4CIN
 V4CIN.apply_cycles53_optix_lock(sc, spp=samples, native_720=True)
 sc.render.image_settings.compression = 1
@@ -80,7 +84,7 @@ for f in [int(x) for x in fcsv.split(",") if x]:
         part = fs[wi::n_workers]
         if not part: return
         env = os.environ.copy(); env["CUDA_VISIBLE_DEVICES"] = str(wi % n_gpus); env["STUDIO_CC0_CACHE"] = str(cc0)
-        cmd = f"/opt/blender/blender --background --factory-startup --python {wpy} -- {repo} {slug} {bmod} {','.join(map(str, part))} {fdir} {samples} {scale}"
+        cmd = f"/opt/blender/blender --background --factory-startup --python-exit-code 1 --python {wpy} -- {repo} {slug} {bmod} {','.join(map(str, part))} {fdir} {samples} {scale}"
         for att in range(2):
             if subprocess.run(cmd, shell=True, env=env).returncode == 0: return
             print(f"[SHARD {sid} W{wi}] retry {att + 1}", flush=True)
@@ -125,48 +129,45 @@ def inspect_episode(slug: str, builder: str) -> tuple[int, int, str]:
 
 
 def pack_slim_code(slug: str, tag: str, active_txt: str, s3) -> tuple[str, str]:
-    t0 = time.time()
-    skip_legacy = {n for n in LEGACY_ASSETS if n not in active_txt}
-
+    t0, skip_legacy = time.time(), {n for n in LEGACY_ASSETS if n not in active_txt}
+    if (hero := REPO / "assets" / "goyal_hero_master.blend").is_file():
+        try: need = s3.head_object(Bucket=BUCKET, Key="bundles/goyal_hero_master.blend")["ContentLength"] != hero.stat().st_size
+        except ClientError: need = True
+        if need: s3.upload_file(str(hero), BUCKET, "bundles/goyal_hero_master.blend")
     def filt(ti: tarfile.TarInfo) -> tarfile.TarInfo | None:
         parts, name = Path(ti.name).parts, Path(ti.name).name
-        if any(x in parts for x in ("__pycache__", ".git", "frames")): return None
-        if name.endswith(("_stem.wav", ".blend1")) or name == ".DS_Store": return None
+        if any(x in parts for x in ("__pycache__", ".git", "frames")) or name.endswith(("_stem.wav", ".blend1")) or name == ".DS_Store": return None
         if "audio" in parts and name.endswith((".wav", ".ogg", ".mp3")): return None
         if name.endswith(".blend") and "episodes/" in ti.name and "/assets/" not in ti.name: return None
         return None if name in skip_legacy else ti
-
     tgz = Path(f"/tmp/code_fast_{slug}_{tag}.tar.gz")
     with tarfile.open(tgz, "w:gz", compresslevel=3, dereference=True) as tf:
         tf.add(REPO / "src", arcname="repo/src", filter=filt)
         for ab in sorted((REPO / "assets").glob("*.blend")) + sorted((REPO / "assets").glob("*.json")):
             if ab.stat().st_size < 20_000_000: tf.add(ab, arcname=f"repo/assets/{ab.name}")
+        if (REPO / "assets" / "v4_decals").is_dir(): tf.add(REPO / "assets" / "v4_decals", arcname="repo/assets/v4_decals", filter=filt)
         ep = REPO / "episodes" / slug
         for sub in ("src", "audio/output", "assets"):
             if (ep / sub).exists(): tf.add(ep / sub, arcname=f"repo/episodes/{slug}/{sub}", filter=filt)
         bundled_studio = sorted(m.name for m in tf.getmembers() if m.name.startswith("repo/src/studio_") and m.name.endswith(".py"))
     expected_studio = sorted(f"repo/src/{p.name}" for p in (REPO / "src").glob("studio_*.py"))
-    if bundled_studio != expected_studio:
-        raise RuntimeError(f"Tarball missing studio_*.py modules: {set(expected_studio) - set(bundled_studio)}")
-    ckey = f"bundles/code_{slug}_{tag}/code_bundle.tar.gz"
+    if bundled_studio != expected_studio: raise RuntimeError(f"Tarball missing studio_*.py modules: {set(expected_studio) - set(bundled_studio)}")
+    ckey, skey = f"bundles/code_{slug}_{tag}/code_bundle.tar.gz", f"sm-code/r720_fast_{slug}_{tag}.tar.gz"
     s3.upload_file(str(tgz), BUCKET, ckey)
     print(f"[SLIM PACK] {tgz.stat().st_size/1e6:.2f} MB in {time.time()-t0:.1f}s ({len(bundled_studio)} studio_*.py, skipped {len(skip_legacy)} legacy)", flush=True)
     train_tgz, tmp_py = Path(f"/tmp/train_fast_{os.getpid()}.tar.gz"), Path(f"/tmp/train_fast_{os.getpid()}.py")
     tmp_py.write_text(SHARD_TRAIN_PY, encoding="utf-8")
     with tarfile.open(train_tgz, "w:gz") as tf: tf.add(tmp_py, arcname="train.py")
-    skey = f"sm-code/r720_fast_{slug}_{tag}.tar.gz"
     s3.upload_file(str(train_tgz), BUCKET, skey)
     return f"s3://{BUCKET}/{ckey}", f"s3://{BUCKET}/{skey}"
 
 
 def launch_shard(sm, sid: int, n_shards: int, itype: str, attempt: int, cfg: dict) -> str:
     jname = re.sub(r"[^a-zA-Z0-9-]", "-", f"f720-{cfg['slug'][:14]}-s{sid}a{attempt}-{int(time.time()) % 100000}")[:63].strip("-")
+    ch = lambda n, u: {"ChannelName": n, "DataSource": {"S3DataSource": {"S3DataType": "S3Prefix", "S3Uri": u, "S3DataDistributionType": "FullyReplicated"}}}
     sm.create_training_job(
         TrainingJobName=jname, RoleArn=ROLE, AlgorithmSpecification={"TrainingImage": IMAGE, "TrainingInputMode": "File"},
-        InputDataConfig=[
-            {"ChannelName": "assets", "DataSource": {"S3DataSource": {"S3DataType": "S3Prefix", "S3Uri": STATIC_ASSETS_URI, "S3DataDistributionType": "FullyReplicated"}}},
-            {"ChannelName": "code", "DataSource": {"S3DataSource": {"S3DataType": "S3Prefix", "S3Uri": cfg["code_uri"], "S3DataDistributionType": "FullyReplicated"}}},
-        ],
+        InputDataConfig=[ch("assets", STATIC_ASSETS_URI), ch("w4assets", W4_ASSETS_URI), ch("code", cfg["code_uri"])],
         OutputDataConfig={"S3OutputPath": f"s3://{BUCKET}/sm-out/fast_r720/{jname}/"},
         ResourceConfig={"InstanceType": itype, "InstanceCount": 1, "VolumeSizeInGB": 60}, StoppingCondition={"MaxRuntimeInSeconds": 3600},
         HyperParameters={
@@ -280,6 +281,7 @@ def stitch_and_deploy(s3, slug: str, tag: str, total_src: int, total_out: int, f
         tp, sdir = work / f"shard_{idx}.tar", fdir / f"s{idx}"; sdir.mkdir(parents=True, exist_ok=True)
         s3.download_file(BUCKET, key, str(tp))
         with tarfile.open(tp, "r") as tf: tf.extractall(sdir)
+        tp.unlink(missing_ok=True)
 
     with ThreadPoolExecutor(max_workers=max(1, min(16, len(shard_keys)))) as ex: list(ex.map(dl_extract, enumerate(shard_keys)))
     pngs = sorted([p for p in fdir.rglob("*.png") if re.search(r"(\d+)", p.stem)], key=lambda p: int(re.search(r"(\d+)", p.stem).group(1)))
@@ -310,7 +312,9 @@ def stitch_and_deploy(s3, slug: str, tag: str, total_src: int, total_out: int, f
             if status in (200, 206): break
         except Exception: time.sleep(2)
     if status not in (200, 206): raise RuntimeError(f"CloudFront HTTP {status} for {cdn_url}")
-    print(f"MP4_KEY={s3_key}\nSIZE_MB={out_mp4.stat().st_size/1e6:.2f}\nHTTP_STATUS={status}\nCDN_URL={cdn_url}", flush=True)
+    size_mb = out_mp4.stat().st_size / 1e6
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"MP4_KEY={s3_key}\nSIZE_MB={size_mb:.2f}\nHTTP_STATUS={status}\nCDN_URL={cdn_url}", flush=True)
 
 
 def main() -> None:

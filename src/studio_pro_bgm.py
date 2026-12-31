@@ -16,7 +16,7 @@ MIXKIT_URL_TMPL = "https://assets.mixkit.co/music/{track_id}/{track_id}.mp3"
 TARGET_ACTIVE_RMS_DBFS = -18.0
 PEAK_CEILING_DBFS = -2.0
 
-# S3-12..S3-21 verified Mixkit Stock Music Free License mapping: slug -> (mixkit_id, title, t_start_s)
+# S3-12..S3-31 verified Mixkit Stock Music Free License mapping: slug -> (mixkit_id, title, t_start_s)
 EPISODE_PRO_BGM: dict[str, tuple[int, str, float]] = {
     "how-many-pillows-stop-bullet":       (723, "Other World", 12.0),
     "how-many-laptops-stop-bullet":       (130, "Tech House vibes", 16.0),
@@ -28,6 +28,17 @@ EPISODE_PRO_BGM: dict[str, tuple[int, str, float]] = {
     "can-gold-bar-stop-bullet":           (357, "Head Bang", 28.0),
     "how-many-playing-cards-stop-bullet": (841, "Tonight", 4.0),
     "can-nokia-3310-stop-bullet":         (140, "Cyberpunk City", 4.0),
+    # Season-3 Wave-4 (S3-22..S3-31)
+    "how-much-ice-stops-bullet":          (64,  "Dark Shadows", 24.0),
+    "how-many-lego-bricks-stop-bullet":   (706, "Games Music", 4.0),
+    "how-many-coins-stop-bullet":         (853, "Night Patrol", 16.0),
+    "how-many-watermelons-stop-bullet":   (757, "Workout 02", 16.0),
+    "can-diamond-stop-bullet":            (688, "Classical vibes 5", 8.0),
+    "can-rubber-band-ball-stop-bullet":   (721, "New Bass 02", 16.0),
+    "can-padlock-stop-bullet":            (171, "Techno Fights", 16.0),
+    "how-many-car-tires-stop-bullet":     (369, "Need for speed", 16.0),
+    "can-oobleck-stop-bullet":            (126, "Trap Electro Vibes", 12.0),
+    "how-many-bricks-stop-bullet":        (318, "Thunder", 20.0),
 }
 
 

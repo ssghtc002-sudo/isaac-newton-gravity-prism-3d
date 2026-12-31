@@ -145,12 +145,12 @@ def splice_headhole_shaders(skin_mats: list[bpy.types.Material], scalp_mats: lis
         tc = _n("ShaderNodeTexCoord", "V7HH_TexCoord"); tc.object = axis_obj
         sep, cmb, vlen = _n("ShaderNodeSeparateXYZ", "V7HH_SepXYZ"), _n("ShaderNodeCombineXYZ", "V7HH_RadVec"), _n("ShaderNodeVectorMath", "V7HH_RadLen", "LENGTH")
         zabs, zlim = _n("ShaderNodeMath", "V7HH_ZAbs", "ABSOLUTE"), _n("ShaderNodeMath", "V7HH_ZLim", "LESS_THAN")
-        zlim.inputs[1].default_value = 0.16 if kind == "hair" else 0.14
+        zlim.inputs[1].default_value = 0.24 if kind == "hair" else 0.16
         val_act = _n("ShaderNodeValue", "V7_HeadHole_Active")
         for fr, v in ((1, 0.0), (max(1, f_impact - 1), 0.0), (f_impact, 1.0), (f_end, 1.0)):
             val_act.outputs[0].default_value = float(v); val_act.outputs[0].keyframe_insert("default_value", frame=fr)
         set_const_fcurves(nt)
-        gate, r_pad = _n("ShaderNodeMath", "V7HH_Gate", "MULTIPLY"), (0.0012 if kind == "hair" else (0.0006 if kind == "scalp" else 0.0))
+        gate, r_pad = _n("ShaderNodeMath", "V7HH_Gate", "MULTIPLY"), (0.0022 if kind == "hair" else (0.0008 if kind == "scalp" else 0.0))
         mr_r = _mr("V7HH_RHole", 0.0, 0.085, hole_radius_m + r_pad, hole_radius_m + 0.0026 + r_pad)
         r_sub, mr_h = _n("ShaderNodeMath", "V7HH_RSub", "SUBTRACT"), _mr("V7HH_HoleAA", -0.00025, 0.00025)
         inv_h, h_fac = _n("ShaderNodeMath", "V7HH_HoleInv", "SUBTRACT"), _n("ShaderNodeMath", "V7HH_HoleFac", "MULTIPLY"); inv_h.inputs[0].default_value = 1.0
@@ -167,19 +167,22 @@ def splice_headhole_shaders(skin_mats: list[bpy.types.Material], scalp_mats: lis
                     iv.inputs[0].default_value, mg.inputs[1].default_value = 1.0, g
                     for a, b in ((r_ns.outputs["Value"], mr.inputs["Value"]), (mr.outputs["Result"], iv.inputs[1]), (iv.outputs["Value"], mg.inputs[0]), (mg.outputs["Value"], mf.inputs[0]), (gate.outputs["Value"], mf.inputs[1])): nt.links.new(a, b)
                     return mf.outputs["Value"]
-                br_s, ch_s = _rf("Bruise", 0.0083, 0.72), _rf("Char", 0.0036, 0.96)
-                mx_b, mx_c = _n("ShaderNodeMix", "V7HH_BruiseMix"), _n("ShaderNodeMix", "V7HH_CharMix")
-                mx_b.data_type = mx_c.data_type = "RGBA"; mx_b.clamp_factor = mx_c.clamp_factor = True
-                mx_b.inputs[7].default_value, mx_c.inputs[7].default_value = (0.068, 0.018, 0.015, 1.0), (0.011, 0.007, 0.006, 1.0)
+                br_s, gr_s, ch_s = _rf("Bruise", 0.0080, 0.62), _rf("Graze", 0.0052, 0.62), _rf("Char", 0.0028, 0.96)
+                mx_b, mx_g, mx_c = _n("ShaderNodeMix", "V7HH_BruiseMix"), _n("ShaderNodeMix", "V7HH_GrazeMix"), _n("ShaderNodeMix", "V7HH_CharMix")
+                for mx_n, col_v in ((mx_b, (0.068, 0.022, 0.016, 1.0)), (mx_g, (0.25, 0.142, 0.092, 1.0)), (mx_c, (0.014, 0.008, 0.007, 1.0))):
+                    mx_n.data_type, mx_n.clamp_factor, mx_n.inputs[7].default_value = "RGBA", True, col_v
                 bc_in = bsdf.inputs["Base Color"]
                 if bc_in.is_linked: obc = bc_in.links[0].from_socket; nt.links.remove(bc_in.links[0]); nt.links.new(obc, mx_b.inputs[6])
                 else: mx_b.inputs[6].default_value = tuple(bc_in.default_value)
-                for a, b in ((br_s, mx_b.inputs[0]), (ch_s, mx_c.inputs[0]), (mx_b.outputs[2], mx_c.inputs[6]), (mx_c.outputs[2], bc_in)): nt.links.new(a, b)
-                mx_r = _n("ShaderNodeMix", "V7HH_RoughMix"); mx_r.data_type, mx_r.clamp_factor, mx_r.inputs[3].default_value = "FLOAT", True, 0.88
-                rg_in = bsdf.inputs["Roughness"]
-                if rg_in.is_linked: org = rg_in.links[0].from_socket; nt.links.remove(rg_in.links[0]); nt.links.new(org, mx_r.inputs[2])
-                else: mx_r.inputs[2].default_value = float(rg_in.default_value)
-                nt.links.new(ch_s, mx_r.inputs[0]); nt.links.new(mx_r.outputs[0], rg_in)
+                for a, b in ((br_s, mx_b.inputs[0]), (gr_s, mx_g.inputs[0]), (mx_b.outputs[2], mx_g.inputs[6]), (ch_s, mx_c.inputs[0]), (mx_g.outputs[2], mx_c.inputs[6]), (mx_c.outputs[2], bc_in)): nt.links.new(a, b)
+                rm_fac = _n("ShaderNodeMath", "V7HH_MatteFac", "MAXIMUM"); rm_fac.use_clamp = True
+                nt.links.new(ch_s, rm_fac.inputs[0]); nt.links.new(gr_s, rm_fac.inputs[1])
+                for s_nm, nd_nm, tgt_v in (("Roughness", "V7HH_RoughMix", 0.96), ("Specular IOR Level", "V7HH_SpecMix", 0.01), ("Coat Weight", "V7HH_CoatMix", 0.0)):
+                    if (sk_in := bsdf.inputs.get(s_nm)) is None: continue
+                    mx_f = _n("ShaderNodeMix", nd_nm); mx_f.data_type, mx_f.clamp_factor, mx_f.inputs[3].default_value = "FLOAT", True, tgt_v
+                    if sk_in.is_linked: osk = sk_in.links[0].from_socket; nt.links.remove(sk_in.links[0]); nt.links.new(osk, mx_f.inputs[2])
+                    else: mx_f.inputs[2].default_value = float(sk_in.default_value)
+                    nt.links.new(rm_fac.outputs["Value"], mx_f.inputs[0]); nt.links.new(mx_f.outputs[0], sk_in)
         else: nt.links.new(r_sub.outputs["Value"], mr_h.inputs["Value"])
         tr, ms = _n("ShaderNodeBsdfTransparent", "V7HH_Transp"), _n("ShaderNodeMixShader", "V7HH_CutMix")
         nt.links.remove(out.inputs["Surface"].links[0])
@@ -189,7 +192,7 @@ def splice_headhole_shaders(skin_mats: list[bpy.types.Material], scalp_mats: lis
 
 
 def build_headhole_tube(col: bpy.types.Collection, axis_obj: bpy.types.Object, info: dict[str, Any], f_impact: int, f_end: int) -> bpy.types.Object:
-    """Build 64-seg beveled inner-bore tunnel `V7_HeadHole_Tube` flush with curved forehead & occiput."""
+    """Build 64-seg beveled inner-bore tunnel `V7_HeadHole_Tube` with ultra-matte bore & warm-tan grazed entry bevel lip."""
     if (old := bpy.data.objects.get("V7_HeadHole_Tube")) is not None: bpy.data.objects.remove(old, do_unlink=True)
     z_en_r, z_ex_r, segs = info["z_en_ring"], info["z_ex_ring"], len(info["z_en_ring"])
     prof = [(0.00, 0.0108, +0.0008), (0.00, 0.0100, +0.0001), (0.00, 0.0092, +0.0004), (0.00, 0.0089, +0.0022), (0.08, 0.0089, 0.0), (0.25, 0.0093, 0.0), (0.50, 0.0099, 0.0), (0.75, 0.0107, 0.0), (0.92, 0.0114, 0.0), (1.00, 0.0116, -0.0024), (1.00, 0.0119, -0.0003), (1.00, 0.0122, -0.0001), (1.00, 0.0124, -0.0008)]
@@ -202,18 +205,83 @@ def build_headhole_tube(col: bpy.types.Collection, axis_obj: bpy.types.Object, i
     if not getattr(mat, "node_tree", None): mat.use_nodes = True
     nt = mat.node_tree; nt.nodes.clear()
     out, bsdf = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled")
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.inputs["Distance"].default_value, ao.inputs["Color"].default_value = 16, 0.065, (0.018, 0.007, 0.007, 1.0)
-    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type, mx.blend_type, mx.inputs[0].default_value = "RGBA", "MULTIPLY", 0.85
-    bsdf.inputs["Roughness"].default_value = 0.88
-    if "Specular IOR Level" in bsdf.inputs: bsdf.inputs["Specular IOR Level"].default_value = 0.12
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.inputs["Distance"].default_value, ao.inputs["Color"].default_value = 16, 0.065, (0.010, 0.005, 0.004, 1.0)
+    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type, mx.blend_type, mx.inputs[0].default_value = "RGBA", "MULTIPLY", 0.92
+    tc, sep, mr_lip = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ"), nt.nodes.new("ShaderNodeMapRange")
+    tc.object, mr_lip.clamp, mr_lip.interpolation_type = axis_obj, True, "SMOOTHSTEP"
+    z_en_c = float(info["z_entry"])
+    for k, v in (("From Min", z_en_c - 0.0005), ("From Max", z_en_c + 0.0020), ("To Min", 0.42), ("To Max", 0.0)): mr_lip.inputs[k].default_value = v
+    mx_lip = nt.nodes.new("ShaderNodeMix"); mx_lip.data_type, mx_lip.clamp_factor, mx_lip.inputs[7].default_value = "RGBA", True, (0.14, 0.075, 0.048, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.96
+    if "Specular IOR Level" in bsdf.inputs: bsdf.inputs["Specular IOR Level"].default_value = 0.0
+    if "Coat Weight" in bsdf.inputs: bsdf.inputs["Coat Weight"].default_value = 0.0
     ns, bp = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeBump")
-    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 260.0, 6.0, 0.25, 0.0008
-    for a, b in ((ao.outputs["Color"], mx.inputs[6]), (ao.outputs["AO"], mx.inputs[7]), (mx.outputs[2], bsdf.inputs["Base Color"]), (ns.outputs["Fac"], bp.inputs["Height"]), (bp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(a, b)
+    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 260.0, 6.0, 0.30, 0.0009
+    for a, b in ((ao.outputs["Color"], mx.inputs[6]), (ao.outputs["AO"], mx.inputs[7]), (tc.outputs["Object"], sep.inputs["Vector"]), (sep.outputs["Z"], mr_lip.inputs["Value"]), (mr_lip.outputs["Result"], mx_lip.inputs[0]), (mx.outputs[2], mx_lip.inputs[6]), (mx_lip.outputs[2], bsdf.inputs["Base Color"]), (tc.outputs["Object"], ns.inputs["Vector"]), (ns.outputs["Fac"], bp.inputs["Height"]), (bp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(a, b)
     mesh.materials.append(mat); bm.to_mesh(mesh); bm.free()
     for p in mesh.polygons: p.use_smooth = True
     obj = bpy.data.objects.new("V7_HeadHole_Tube", mesh); col.objects.link(obj)
     obj.parent, obj.matrix_basis = axis_obj, Matrix.Identity(4); key_vis_const(obj, f_impact, f_end + 1)
     return obj
+
+
+def rebuild_anchored_hole_smoke(col: bpy.types.Collection, axis_obj: bpy.types.Object | None, f_impact: int, f_end: int) -> list[bpy.types.Object]:
+    """Replace floating wisps with 3 continuously anchored translucent curling smoke ribbons rooted inside the forehead orifice."""
+    if axis_obj is None: return []
+    tube = bpy.data.objects.get("V7_HeadHole_Tube")
+    z_en = min((float(v.co.z) for v in tube.data.vertices), default=-0.092) if (tube and tube.data and len(tube.data.vertices)) else -0.092
+    w_rot = axis_obj.matrix_world.to_3x3()
+    up_loc = (w_rot.inverted() @ Vector((0.0, 0.0, 1.0))).normalized()
+    side_loc = up_loc.cross(Vector((0.0, 0.0, -1.0))); side_loc = side_loc.normalized() if side_loc.length > 1e-4 else Vector((1.0, 0.0, 0.0))
+    out_loc = side_loc.cross(up_loc).normalized()
+    base_q = Matrix((out_loc, side_loc, up_loc)).transposed().to_quaternion().normalized()
+    p_base, ribbons = Vector((0.0, 0.0, z_en + 0.002)), []
+    specs = ((3, 0.088, 0.0036, 0.0135, 0.012, 0.0, 0.15), (8, 0.074, 0.0030, 0.0110, -0.010, 1.8, 0.11), (14, 0.060, 0.0025, 0.0090, 0.008, 3.6, 0.08))
+    for i, (dly, h_m, r0, r1, curl_a, ph, alpha) in enumerate(specs):
+        nm = f"V7_HoleSmoke_{i}"
+        if (old := bpy.data.objects.get(nm)) is not None: bpy.data.objects.remove(old, do_unlink=True)
+        mat = bpy.data.materials.get(f"Mat_V7_HoleRibbon_{i}") or bpy.data.materials.new(f"Mat_V7_HoleRibbon_{i}")
+        mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear(); n = nt.nodes.new
+        out, tr, bsdf, tc, mp, sep, lw, ns, lp = (n(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfTransparent", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeSeparateXYZ", "ShaderNodeLayerWeight", "ShaderNodeTexNoise", "ShaderNodeLightPath"))
+        bsdf.inputs["Base Color"].default_value, bsdf.inputs["Roughness"].default_value = (0.86, 0.84, 0.81, 1.0), 0.94
+        if "Emission Color" in bsdf.inputs: bsdf.inputs["Emission Color"].default_value, bsdf.inputs["Emission Strength"].default_value = (0.88, 0.85, 0.82, 1.0), 0.04
+        lw.inputs["Blend"].default_value, ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 0.48, 5.2 + 0.8 * i, 4.5
+        inv, pw, m1, m2, m3, m4 = (n("ShaderNodeMath") for _ in range(6))
+        inv.operation, inv.inputs[0].default_value, pw.operation, pw.inputs[1].default_value = "SUBTRACT", 1.0, "POWER", 2.0
+        for m_nd in (m1, m2, m3, m4): m_nd.operation, m_nd.use_clamp = "MULTIPLY", True
+        m4.inputs[1].default_value = alpha
+        mr_n, mr_b, mr_t = (n("ShaderNodeMapRange") for _ in range(3))
+        for mr, a0, a1, b0, b1 in ((mr_n, 0.30, 0.78, 0.0, 1.0), (mr_b, 0.0, 0.07, 0.45, 1.0), (mr_t, 0.62, 1.0, 1.0, 0.0)):
+            mr.clamp = True; mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = a0, a1, b0, b1
+        mx1, mx2 = n("ShaderNodeMixShader"), n("ShaderNodeMixShader")
+        for a, b in ((tc.outputs["UV"], sep.inputs["Vector"]), (tc.outputs["UV"], mp.inputs["Vector"]), (mp.outputs["Vector"], ns.inputs["Vector"]), (ns.outputs["Fac"], mr_n.inputs["Value"]), (sep.outputs["Y"], mr_b.inputs["Value"]), (sep.outputs["Y"], mr_t.inputs["Value"]), (lw.outputs["Facing"], inv.inputs[1]), (inv.outputs["Value"], pw.inputs[0]), (pw.outputs["Value"], m1.inputs[0]), (mr_n.outputs["Result"], m1.inputs[1]), (mr_b.outputs["Result"], m2.inputs[0]), (mr_t.outputs["Result"], m2.inputs[1]), (m1.outputs["Value"], m3.inputs[0]), (m2.outputs["Value"], m3.inputs[1]), (m3.outputs["Value"], m4.inputs[0]), (m4.outputs["Value"], mx1.inputs["Fac"]), (tr.outputs["BSDF"], mx1.inputs[1]), (bsdf.outputs["BSDF"], mx1.inputs[2]), (lp.outputs["Is Shadow Ray"], mx2.inputs["Fac"]), (mx1.outputs["Shader"], mx2.inputs[1]), (tr.outputs["BSDF"], mx2.inputs[2]), (mx2.outputs["Shader"], out.inputs["Surface"])): nt.links.new(a, b)
+        f0 = min(f_end, f_impact + dly)
+        mp.inputs["Location"].default_value = (0.0, 0.0, 0.0); mp.inputs["Location"].keyframe_insert("default_value", frame=f0)
+        mp.inputs["Location"].default_value = (0.0, -2.6 - 0.5 * i, 0.0); mp.inputs["Location"].keyframe_insert("default_value", frame=max(f0 + 4, f_end))
+        bm = bmesh.new(); uv_lay = bm.loops.layers.uv.new("UVMap"); n_r, n_s, rings = 18, 14, []
+        for ir in range(n_r):
+            v = ir / float(n_r - 1); rad = (r0 + (r1 - r0) * (v ** 0.78)) * (1.0 + 0.20 * math.sin(v * 9.5 + ph))
+            cx, cy, cz = 0.008 * math.sin(v * math.pi * 0.85) + 0.004 * math.sin(v * 5.2 + ph) * v, curl_a * math.sin(v * math.pi * 1.65 + ph) * (v ** 0.72), h_m * v
+            rings.append([bm.verts.new((cx + rad * 0.78 * math.sin(math.tau * k / n_s), cy + rad * (1.15 if k % 2 == 0 else 0.88) * math.cos(math.tau * k / n_s), cz)) for k in range(n_s)])
+        for ir in range(n_r - 1):
+            v0, v1 = ir / float(n_r - 1), (ir + 1) / float(n_r - 1)
+            for k in range(n_s):
+                kn = (k + 1) % n_s; f = bm.faces.new((rings[ir][k], rings[ir][kn], rings[ir + 1][kn], rings[ir + 1][k])); f.smooth = True
+                for lp_bm, uv_c in zip(f.loops, ((k / n_s, v0), ((k + 1) / n_s, v0), ((k + 1) / n_s, v1), (k / n_s, v1))): lp_bm[uv_lay].uv = uv_c
+        me = bpy.data.meshes.new(nm + "_M"); me.materials.append(mat); bm.to_mesh(me); bm.free()
+        ob = bpy.data.objects.new(nm, me); ob.visible_shadow = False; col.objects.link(ob)
+        ob.parent, ob.location, ob.rotation_mode = axis_obj, p_base.copy(), "QUATERNION"
+        key_vis_const(ob, f0, f_end + 5); span = max(8, f_end - f0); pq_s = None
+        for step in range(7):
+            u = step / 6.0; fr = min(f_end, int(round(f0 + span * u)))
+            grow = min(1.0, 0.22 + 0.78 * (min(1.0, (fr - f0) / 22.0) ** 0.75))
+            q = (base_q @ Euler((math.radians(4.5 * math.sin(u * 4.2 + ph)), math.radians(5.5 * math.cos(u * 3.6 + ph)), math.radians(6.0 * math.sin(u * 3.1 - ph))), "XYZ").to_quaternion()).normalized()
+            if pq_s is not None and q.dot(pq_s) < 0.0: q = -q
+            pq_s = q.copy(); ob.location, ob.scale, ob.rotation_quaternion = p_base.copy(), (0.72 + 0.34 * grow, 0.72 + 0.34 * grow, grow), q
+            ob.keyframe_insert("location", frame=fr); ob.keyframe_insert("scale", frame=fr); ob.keyframe_insert("rotation_quaternion", frame=fr)
+        ribbons.append(ob)
+    return ribbons
+
 
 
 def apply_closeup_and_shake(scene: bpy.types.Scene, cam: bpy.types.Object | None, info: dict[str, Any], f_shot: int, f_impact: int, f_end: int, keep_prop_below_m: float = 0.0, force_closeup: bool = False) -> dict[str, Any]:

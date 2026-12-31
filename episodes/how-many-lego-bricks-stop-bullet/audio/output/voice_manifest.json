@@ -1,0 +1,375 @@
+{
+  "episode": "how-many-lego-bricks-stop-bullet",
+  "audio_version": "v7",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 21.6,
+  "fps": 60,
+  "total_frames": 1296,
+  "lines": [
+    {
+      "id": "b1a_hook",
+      "text": "A 9mm blasts a thin LEGO wall apart.",
+      "t0": 0.48,
+      "t1": 3.003,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.488,
+          "t1": 0.6085
+        },
+        {
+          "text": "9mm",
+          "t0": 0.6194,
+          "t1": 1.3422
+        },
+        {
+          "text": "blasts",
+          "t0": 1.3532,
+          "t1": 1.7365
+        },
+        {
+          "text": "a",
+          "t0": 1.7475,
+          "t1": 1.7913
+        },
+        {
+          "text": "thin",
+          "t0": 1.8022,
+          "t1": 2.076
+        },
+        {
+          "text": "LEGO",
+          "t0": 2.087,
+          "t1": 2.3717
+        },
+        {
+          "text": "wall",
+          "t0": 2.3827,
+          "t1": 2.6456
+        },
+        {
+          "text": "apart",
+          "t0": 2.6674,
+          "t1": 2.9851
+        }
+      ]
+    },
+    {
+      "id": "b1b_fail",
+      "text": "Hollow bricks shatter, spraying rainbow plastic shrapnel everywhere.",
+      "t0": 3.14,
+      "t1": 6.2109,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Hollow",
+          "t0": 3.148,
+          "t1": 3.4476
+        },
+        {
+          "text": "bricks",
+          "t0": 3.4583,
+          "t1": 3.6723
+        },
+        {
+          "text": "shatter",
+          "t0": 3.6829,
+          "t1": 4.0467
+        },
+        {
+          "text": "spraying",
+          "t0": 4.1076,
+          "t1": 4.549
+        },
+        {
+          "text": "rainbow",
+          "t0": 4.56,
+          "t1": 4.8579
+        },
+        {
+          "text": "plastic",
+          "t0": 4.869,
+          "t1": 5.2882
+        },
+        {
+          "text": "shrapnel",
+          "t0": 5.2992,
+          "t1": 5.7406
+        },
+        {
+          "text": "everywhere",
+          "t0": 5.7516,
+          "t1": 6.1929
+        }
+      ]
+    },
+    {
+      "id": "b2_pivot",
+      "text": "Now rewind, and build a solid wall 14 studs deep.",
+      "t0": 6.36,
+      "t1": 9.1264,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Now",
+          "t0": 6.368,
+          "t1": 6.5635
+        },
+        {
+          "text": "rewind",
+          "t0": 6.5738,
+          "t1": 6.9545
+        },
+        {
+          "text": "and",
+          "t0": 7.0155,
+          "t1": 7.1998
+        },
+        {
+          "text": "build",
+          "t0": 7.2107,
+          "t1": 7.3733
+        },
+        {
+          "text": "a",
+          "t0": 7.3842,
+          "t1": 7.4275
+        },
+        {
+          "text": "solid",
+          "t0": 7.4384,
+          "t1": 7.7854
+        },
+        {
+          "text": "wall",
+          "t0": 7.7963,
+          "t1": 8.024
+        },
+        {
+          "text": "14",
+          "t0": 8.0457,
+          "t1": 8.5229
+        },
+        {
+          "text": "studs",
+          "t0": 8.5337,
+          "t1": 8.8699
+        },
+        {
+          "text": "deep",
+          "t0": 8.8807,
+          "t1": 9.1085
+        }
+      ]
+    },
+    {
+      "id": "b3_tear1",
+      "text": "Cut it open, and interlocking plastic walls crush inward.",
+      "t0": 9.97,
+      "t1": 12.5533,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Cut",
+          "t0": 9.978,
+          "t1": 10.1431
+        },
+        {
+          "text": "it",
+          "t0": 10.1534,
+          "t1": 10.2153
+        },
+        {
+          "text": "open",
+          "t0": 10.2256,
+          "t1": 10.5248
+        },
+        {
+          "text": "and",
+          "t0": 10.5858,
+          "t1": 10.7741
+        },
+        {
+          "text": "interlocking",
+          "t0": 10.7852,
+          "t1": 11.2282
+        },
+        {
+          "text": "plastic",
+          "t0": 11.2393,
+          "t1": 11.6381
+        },
+        {
+          "text": "walls",
+          "t0": 11.6492,
+          "t1": 11.9261
+        },
+        {
+          "text": "crush",
+          "t0": 11.9372,
+          "t1": 12.1809
+        },
+        {
+          "text": "inward",
+          "t0": 12.192,
+          "t1": 12.5353
+        }
+      ]
+    },
+    {
+      "id": "b4_tear2",
+      "text": "Bullet friction actually melts the plastic into sticky glue.",
+      "t0": 12.69,
+      "t1": 15.4897,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Bullet",
+          "t0": 12.698,
+          "t1": 12.9885
+        },
+        {
+          "text": "friction",
+          "t0": 12.9992,
+          "t1": 13.3865
+        },
+        {
+          "text": "actually",
+          "t0": 13.3973,
+          "t1": 13.7415
+        },
+        {
+          "text": "melts",
+          "t0": 13.7523,
+          "t1": 14.118
+        },
+        {
+          "text": "the",
+          "t0": 14.179,
+          "t1": 14.3179
+        },
+        {
+          "text": "plastic",
+          "t0": 14.3286,
+          "t1": 14.7025
+        },
+        {
+          "text": "into",
+          "t0": 14.7239,
+          "t1": 14.9055
+        },
+        {
+          "text": "sticky",
+          "t0": 14.9162,
+          "t1": 15.1726
+        },
+        {
+          "text": "glue",
+          "t0": 15.1833,
+          "t1": 15.4717
+        }
+      ]
+    },
+    {
+      "id": "b5a_pre",
+      "text": "Inside stud 14, melted plastic",
+      "t0": 15.63,
+      "t1": 17.6313,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 15.638,
+          "t1": 16.0183
+        },
+        {
+          "text": "stud",
+          "t0": 16.0298,
+          "t1": 16.2372
+        },
+        {
+          "text": "14",
+          "t0": 16.2487,
+          "t1": 16.7673
+        },
+        {
+          "text": "melted",
+          "t0": 16.8283,
+          "t1": 17.1571
+        },
+        {
+          "text": "plastic",
+          "t0": 17.1677,
+          "t1": 17.6133
+        }
+      ]
+    },
+    {
+      "id": "b5b_stop",
+      "text": "stops it dead.",
+      "t0": 18.05,
+      "t1": 18.78,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "stops",
+          "t0": 18.058,
+          "t1": 18.4313
+        },
+        {
+          "text": "it",
+          "t0": 18.442,
+          "t1": 18.5167
+        },
+        {
+          "text": "dead",
+          "t0": 18.5273,
+          "t1": 18.762
+        }
+      ]
+    },
+    {
+      "id": "b6_pay",
+      "text": "Toy bricks actually save you.",
+      "t0": 18.92,
+      "t1": 20.2765,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Toy",
+          "t0": 18.928,
+          "t1": 19.1919
+        },
+        {
+          "text": "bricks",
+          "t0": 19.2029,
+          "t1": 19.4448
+        },
+        {
+          "text": "actually",
+          "t0": 19.4668,
+          "t1": 19.8297
+        },
+        {
+          "text": "save",
+          "t0": 19.8407,
+          "t1": 20.0716
+        },
+        {
+          "text": "you",
+          "t0": 20.0826,
+          "t1": 20.2585
+        }
+      ]
+    }
+  ]
+}

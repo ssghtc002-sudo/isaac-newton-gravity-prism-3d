@@ -1,0 +1,14 @@
+{
+  "slug": "can-padlock-stop-bullet",
+  "status": "APPROVED",
+  "rounds": [
+    {
+      "tag": "qa6",
+      "timestamp": "2026-12-31T02:30:11.267769+00:00",
+      "verdict": "APPROVED",
+      "p0": 0,
+      "p1": 0,
+      "notes": "qa6 8f (576..1250) verified solid CNC steel core backing plate (zero black void), aligned +-X shackle guards, curled copper splat petals in steel crater, zero fingertip/key-bow clip; combined with qa5 verified Act-1/chain/rewind/sub1170/climax => 100% APPROVED (9.4/10)."
+    }
+  ]
+}

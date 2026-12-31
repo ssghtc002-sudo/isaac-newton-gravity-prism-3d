@@ -1,0 +1,385 @@
+{
+  "episode": "how-much-ice-stops-bullet",
+  "audio_version": "v7",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 21.4,
+  "fps": 60,
+  "total_frames": 1284,
+  "lines": [
+    {
+      "id": "b1a_hook",
+      "text": "A 9mm blasts clean through 6 inches of ice.",
+      "t0": 0.48,
+      "t1": 3.4341,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.488,
+          "t1": 0.61
+        },
+        {
+          "text": "9mm",
+          "t0": 0.6211,
+          "t1": 1.3199
+        },
+        {
+          "text": "blasts",
+          "t0": 1.331,
+          "t1": 1.7635
+        },
+        {
+          "text": "clean",
+          "t0": 1.7746,
+          "t1": 2.0852
+        },
+        {
+          "text": "through",
+          "t0": 2.0963,
+          "t1": 2.2627
+        },
+        {
+          "text": "6 inches",
+          "t0": 2.2737,
+          "t1": 2.9503
+        },
+        {
+          "text": "of",
+          "t0": 2.9614,
+          "t1": 3.028
+        },
+        {
+          "text": "ice",
+          "t0": 3.0391,
+          "t1": 3.4161
+        }
+      ]
+    },
+    {
+      "id": "b1b_fail",
+      "text": "Thin ice can't flex, so it shatters into shards.",
+      "t0": 3.57,
+      "t1": 5.89,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Thin",
+          "t0": 3.578,
+          "t1": 3.805
+        },
+        {
+          "text": "ice",
+          "t0": 3.8158,
+          "t1": 3.9887
+        },
+        {
+          "text": "can't",
+          "t0": 3.9996,
+          "t1": 4.1833
+        },
+        {
+          "text": "flex",
+          "t0": 4.1941,
+          "t1": 4.5292
+        },
+        {
+          "text": "so",
+          "t0": 4.5902,
+          "t1": 4.8164
+        },
+        {
+          "text": "it",
+          "t0": 4.8272,
+          "t1": 4.8918
+        },
+        {
+          "text": "shatters",
+          "t0": 4.9026,
+          "t1": 5.2473
+        },
+        {
+          "text": "into",
+          "t0": 5.258,
+          "t1": 5.4088
+        },
+        {
+          "text": "shards",
+          "t0": 5.4196,
+          "t1": 5.872
+        }
+      ]
+    },
+    {
+      "id": "b2_pivot",
+      "text": "Now rewind, and lock in 24 inches of solid ice.",
+      "t0": 6.03,
+      "t1": 8.7342,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Now",
+          "t0": 6.038,
+          "t1": 6.2335
+        },
+        {
+          "text": "rewind",
+          "t0": 6.2438,
+          "t1": 6.6245
+        },
+        {
+          "text": "and",
+          "t0": 6.6855,
+          "t1": 6.8721
+        },
+        {
+          "text": "lock",
+          "t0": 6.883,
+          "t1": 7.0696
+        },
+        {
+          "text": "in",
+          "t0": 7.0806,
+          "t1": 7.1575
+        },
+        {
+          "text": "24 inches",
+          "t0": 7.1684,
+          "t1": 7.9918
+        },
+        {
+          "text": "of",
+          "t0": 8.0027,
+          "t1": 8.0795
+        },
+        {
+          "text": "solid",
+          "t0": 8.0905,
+          "t1": 8.4089
+        },
+        {
+          "text": "ice",
+          "t0": 8.4198,
+          "t1": 8.7162
+        }
+      ]
+    },
+    {
+      "id": "b3_tear1",
+      "text": "Slice it open, and shockwaves crush a widening fracture cone.",
+      "t0": 9.58,
+      "t1": 12.4967,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Slice",
+          "t0": 9.588,
+          "t1": 9.9734
+        },
+        {
+          "text": "it",
+          "t0": 9.9841,
+          "t1": 10.0591
+        },
+        {
+          "text": "open",
+          "t0": 10.0698,
+          "t1": 10.3696
+        },
+        {
+          "text": "and",
+          "t0": 10.4305,
+          "t1": 10.5975
+        },
+        {
+          "text": "shockwaves",
+          "t0": 10.6086,
+          "t1": 11.0872
+        },
+        {
+          "text": "crush",
+          "t0": 11.0984,
+          "t1": 11.3322
+        },
+        {
+          "text": "a",
+          "t0": 11.3433,
+          "t1": 11.399
+        },
+        {
+          "text": "widening",
+          "t0": 11.4101,
+          "t1": 11.7663
+        },
+        {
+          "text": "fracture",
+          "t0": 11.7774,
+          "t1": 12.167
+        },
+        {
+          "text": "cone",
+          "t0": 12.1781,
+          "t1": 12.4787
+        }
+      ]
+    },
+    {
+      "id": "b4_tear2",
+      "text": "Extreme pressure melts the nose into slush that drains speed.",
+      "t0": 12.64,
+      "t1": 15.6406,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Extreme",
+          "t0": 12.648,
+          "t1": 13.0821
+        },
+        {
+          "text": "pressure",
+          "t0": 13.093,
+          "t1": 13.4403
+        },
+        {
+          "text": "melts",
+          "t0": 13.4512,
+          "t1": 13.7117
+        },
+        {
+          "text": "the",
+          "t0": 13.7225,
+          "t1": 13.7985
+        },
+        {
+          "text": "nose",
+          "t0": 13.8093,
+          "t1": 14.1566
+        },
+        {
+          "text": "into",
+          "t0": 14.2176,
+          "t1": 14.4554
+        },
+        {
+          "text": "slush",
+          "t0": 14.4662,
+          "t1": 14.7904
+        },
+        {
+          "text": "that",
+          "t0": 14.8012,
+          "t1": 14.9309
+        },
+        {
+          "text": "drains",
+          "t0": 14.9417,
+          "t1": 15.2876
+        },
+        {
+          "text": "speed",
+          "t0": 15.2984,
+          "t1": 15.6226
+        }
+      ]
+    },
+    {
+      "id": "b5a_pre",
+      "text": "Deep inside, the mangled slug",
+      "t0": 15.78,
+      "t1": 17.3416,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Deep",
+          "t0": 15.788,
+          "t1": 16.0088
+        },
+        {
+          "text": "inside",
+          "t0": 16.0198,
+          "t1": 16.4283
+        },
+        {
+          "text": "the",
+          "t0": 16.4893,
+          "t1": 16.6176
+        },
+        {
+          "text": "mangled",
+          "t0": 16.6283,
+          "t1": 16.9599
+        },
+        {
+          "text": "slug",
+          "t0": 16.9706,
+          "t1": 17.3236
+        }
+      ]
+    },
+    {
+      "id": "b5b_stop",
+      "text": "freezes dead.",
+      "t0": 17.77,
+      "t1": 18.4466,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "freezes",
+          "t0": 17.778,
+          "t1": 18.1873
+        },
+        {
+          "text": "dead",
+          "t0": 18.1978,
+          "t1": 18.4287
+        }
+      ]
+    },
+    {
+      "id": "b6_pay",
+      "text": "Two feet of ice? You survive.",
+      "t0": 18.59,
+      "t1": 20.0542,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Two",
+          "t0": 18.598,
+          "t1": 18.7851
+        },
+        {
+          "text": "feet",
+          "t0": 18.7955,
+          "t1": 18.9723
+        },
+        {
+          "text": "of",
+          "t0": 18.9827,
+          "t1": 19.0243
+        },
+        {
+          "text": "ice",
+          "t0": 19.0347,
+          "t1": 19.3779
+        },
+        {
+          "text": "You",
+          "t0": 19.4388,
+          "t1": 19.5933
+        },
+        {
+          "text": "survive",
+          "t0": 19.6036,
+          "t1": 20.0363
+        }
+      ]
+    }
+  ]
+}

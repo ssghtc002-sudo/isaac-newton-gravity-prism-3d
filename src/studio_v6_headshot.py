@@ -220,18 +220,18 @@ def build_shocking_headshot_twist(
     bl_o.parent, bl_o.location = bullet, Vector((0.0, -0.02, 0.07))
     key_vis_const(bl_o, f_shot, f_bul_off)
 
-    # Stage 2: 18W subtle warm kinetic glint + 18 fine asymmetric sparks + Mach shock rings + trailing exit vapor
+    # Stage 2: 2.4W subtle warm kinetic glint (zero face whiteout) + 18 fine sparks + Mach shock rings + brief exit vapor
     _rm_old("L_V6_HeadshotFlash")
-    ld = bpy.data.lights.new("L_V6_HeadshotFlash", type="POINT"); ld.color, ld.shadow_soft_size = (1.0, 0.72, 0.30), 0.06
-    lo = bpy.data.objects.new("L_V6_HeadshotFlash", ld); col.objects.link(lo)
+    ld = bpy.data.lights.new("L_V6_HeadshotFlash", type="POINT"); ld.color, ld.shadow_soft_size = (1.0, 0.68, 0.26), 0.06
+    lo = bpy.data.objects.new("L_V6_HeadshotFlash", ld); lo.visible_glossy = False; col.objects.link(lo)
     lo.location = p_en - t_dir * 0.18 + info["head_up"] * 0.03
-    for fr_l, e_l in ((1, 0.0), (f_impact - 1, 0.0), (f_impact, 18.0), (f_impact + 1, 10.0), (f_impact + 3, 3.0), (f_impact + 6, 0.0)):
+    for fr_l, e_l in ((1, 0.0), (f_impact - 1, 0.0), (f_impact, 2.4), (f_impact + 1, 1.3), (f_impact + 3, 0.4), (f_impact + 6, 0.0)):
         ld.energy = e_l; ld.keyframe_insert("energy", frame=max(1, min(f_end, fr_l)))
     set_const_fcurves(ld, ("energy",), {1})
 
     sparks = _spawn_impact_sparks(col, p_en, p_ex, t_dir, f_impact, f_end)
-    m_ring = _make_shock_mat("Mat_V6_HeadShockRing", (1.0, 0.94, 0.82), alpha=0.19, emit=1.15)
-    m_exit = _make_wisp_mat("Mat_V6_HeadWispyPuff", (0.94, 0.91, 0.86), alpha=0.14)
+    m_ring = _make_shock_mat("Mat_V6_HeadShockRing", (1.0, 0.94, 0.82), alpha=0.16, emit=0.95)
+    m_exit = _make_wisp_mat("Mat_V6_HeadWispyPuff", (0.94, 0.91, 0.86), alpha=0.06)
     for tag, origin_p, fr_s in (("Entry", p_en - t_dir * 0.008, f_impact), ("Exit", p_ex + t_dir * 0.016, f_impact + 2)):
         for r_i in range(2):
             nm = f"V6_HeadShock_{tag}_{r_i}"; _rm_old(nm); bm_r = bmesh.new()
@@ -240,22 +240,22 @@ def build_shocking_headshot_twist(
             ob_r = bpy.data.objects.new(nm, me_r); ob_r.visible_shadow = False; col.objects.link(ob_r)
             ob_r.location = origin_p + t_dir * (0.020 * r_i if tag == "Exit" else -0.012 * r_i)
             ob_r.rotation_mode = "QUATERNION"; ob_r.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(t_dir)
-            key_vis_const(ob_r, min(f_end, fr_s + r_i * 2), min(f_end + 1, fr_s + 15))
-            for fr_r, sc in ((fr_s + r_i * 2, 0.42), (fr_s + r_i * 2 + 5, 2.3), (fr_s + r_i * 2 + 13, 3.9)):
+            key_vis_const(ob_r, min(f_end, fr_s + r_i * 2), min(f_end + 1, fr_s + 11))
+            for fr_r, sc in ((fr_s + r_i * 2, 0.42), (fr_s + r_i * 2 + 4, 2.0), (fr_s + r_i * 2 + 9, 3.2)):
                 ob_r.scale = (sc, sc, 1.0); ob_r.keyframe_insert("scale", frame=min(f_end, fr_r))
 
     rng_p = random.Random(int(f_impact) + 909)
     for p_i in range(4):
         nm = f"V6_HeadVaporPuff_{p_i}"; _rm_old(nm); bm_p = bmesh.new()
-        bmesh.ops.create_icosphere(bm_p, subdivisions=3, radius=rng_p.uniform(0.015, 0.024))
+        bmesh.ops.create_icosphere(bm_p, subdivisions=3, radius=rng_p.uniform(0.010, 0.015))
         for v in bm_p.verts:
             v.co.x *= rng_p.uniform(0.82, 1.22); v.co.y *= rng_p.uniform(0.82, 1.22); v.co.z *= rng_p.uniform(0.78, 1.18)
         me_p = bpy.data.meshes.new(nm + "_M"); me_p.materials.append(m_exit); bm_p.to_mesh(me_p); bm_p.free()
         for p in me_p.polygons: p.use_smooth = True
         ob_p = bpy.data.objects.new(nm, me_p); ob_p.visible_shadow = False; col.objects.link(ob_p)
-        f_on = min(f_end, f_impact + 2 + p_i); f_off = min(f_end + 1, f_on + 24); key_vis_const(ob_p, f_on, f_off)
-        for fr_p, dt_p, sc_p in ((f_on, 0.0, 0.50), (f_on + 7, 0.06, 1.55), (min(f_end, f_off - 1), 0.16, 2.55)):
-            ob_p.location = p_ex + t_dir * (0.02 + 0.04 * p_i + dt_p * 1.45) + Vector((0, 0, dt_p * 0.55))
+        f_on = min(f_end, f_impact + 2 + p_i); f_off = min(f_end + 1, f_on + 6); key_vis_const(ob_p, f_on, f_off)
+        for fr_p, dt_p, sc_p in ((f_on, 0.0, 0.40), (f_on + 3, 0.04, 0.85), (min(f_end, f_off - 1), 0.08, 1.15)):
+            ob_p.location = p_ex + t_dir * (0.015 + 0.025 * p_i + dt_p * 1.15) + Vector((0, 0, dt_p * 0.30))
             ob_p.scale = (sc_p, sc_p, sc_p * 0.88); ob_p.keyframe_insert("location", frame=min(f_end, fr_p)); ob_p.keyframe_insert("scale", frame=min(f_end, fr_p))
 
     # Stage 4: 3 delicate curling warm wispy smoke puffs drifting UP out of forehead hole + head-snap & FACS shock

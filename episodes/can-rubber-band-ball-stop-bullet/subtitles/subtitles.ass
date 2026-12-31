@@ -1,0 +1,34 @@
+[Script Info]
+Title: can-rubber-band-ball-stop-bullet (v7)
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3.5,0,2,60,60,400,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.49,0:00:01.53,Default,,0,0,0,,A 9mm rips
+Dialogue: 0,0:00:01.53,0:00:02.15,Default,,0,0,0,,a small rubber
+Dialogue: 0,0:00:02.15,0:00:02.95,Default,,0,0,0,,band ball apart.
+Dialogue: 0,0:00:03.11,0:00:04.00,Default,,0,0,0,,Thin stretched bands
+Dialogue: 0,0:00:04.00,0:00:04.84,Default,,0,0,0,,snap like thread,
+Dialogue: 0,0:00:04.84,0:00:05.69,Default,,0,0,0,,blasting clean through.
+Dialogue: 0,0:00:05.91,0:00:06.58,Default,,0,0,0,,Now rewind,
+Dialogue: 0,0:00:06.58,0:00:07.40,Default,,0,0,0,,and pack a massive
+Dialogue: 0,0:00:07.40,0:00:08.47,Default,,0,0,0,,twelve-inch compressed ball.
+Dialogue: 0,0:00:09.41,0:00:10.49,Default,,0,0,0,,Inside, thousands of
+Dialogue: 0,0:00:10.49,0:00:11.34,Default,,0,0,0,,snapping bands whip
+Dialogue: 0,0:00:11.34,0:00:12.34,Default,,0,0,0,,around the spinning slug.
+Dialogue: 0,0:00:12.51,0:00:13.31,Default,,0,0,0,,Tangled elastic
+Dialogue: 0,0:00:13.31,0:00:14.13,Default,,0,0,0,,grabs its nose,
+Dialogue: 0,0:00:14.13,0:00:15.06,Default,,0,0,0,,choking all its speed.
+Dialogue: 0,0:00:15.31,0:00:15.69,Default,,0,0,0,,Deep in the
+Dialogue: 0,0:00:15.69,0:00:16.40,Default,,0,0,0,,dense core, it
+Dialogue: 0,0:00:16.93,0:00:17.59,Default,,0,0,0,,stops dead.
+Dialogue: 0,0:00:17.81,0:00:18.66,Default,,0,0,0,,One giant desk
+Dialogue: 0,0:00:18.66,0:00:19.65,Default,,0,0,0,,toy actually worked.

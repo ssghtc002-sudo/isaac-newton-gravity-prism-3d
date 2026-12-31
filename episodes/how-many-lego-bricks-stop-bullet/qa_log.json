@@ -1,0 +1,14 @@
+{
+  "slug": "how-many-lego-bricks-stop-bullet",
+  "status": "APPROVED",
+  "rounds": [
+    {
+      "tag": "qa4",
+      "timestamp": "2026-12-31T01:09:02.438480+00:00",
+      "verdict": "APPROVED",
+      "p0": 0,
+      "p1": 0,
+      "notes": "qa4 3/3 chunks PASS (0-10s 9.4, 10-20s 9.1, 20-25s 9.3), 0 P0 / 0 P1 => APPROVED"
+    }
+  ]
+}

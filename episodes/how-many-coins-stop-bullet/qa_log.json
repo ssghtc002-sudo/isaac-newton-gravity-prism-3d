@@ -1,0 +1,14 @@
+{
+  "slug": "how-many-coins-stop-bullet",
+  "status": "APPROVED",
+  "rounds": [
+    {
+      "tag": "qa6",
+      "timestamp": "2026-12-31T03:15:17.451786+00:00",
+      "verdict": "APPROVED",
+      "p0": 0,
+      "p1": 0,
+      "notes": "qa6 8f (90..1236) verified minted LIBERTY/2024 quarter, lit marble vault floor, 100% sealed cupronickel exit dome, snug C-grip with razor-sharp stacked coin ridges (zero float/clip), dead-matte ched tunnel & anchored wispy smoke => 100% APPROVED (9.5/10)."
+    }
+  ]
+}

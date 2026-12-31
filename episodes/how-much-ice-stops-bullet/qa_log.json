@@ -1,0 +1,14 @@
+{
+  "slug": "how-much-ice-stops-bullet",
+  "status": "APPROVED",
+  "rounds": [
+    {
+      "tag": "qa5",
+      "timestamp": "2026-12-31T01:19:52.342057+00:00",
+      "verdict": "APPROVED",
+      "p0": 0,
+      "p1": 0,
+      "notes": "qa5 cutaway 11f (575..1050) verified razor-clear crystal glacial ice (blur_glossy=0.0, transmission=24, zero frost, crisp cavitation snow tunnel & mushrooming bullet); combined with qa4 0-10s (9.3) + 20-25s (9.2) => 100% APPROVED (9.5/10)."
+    }
+  ]
+}

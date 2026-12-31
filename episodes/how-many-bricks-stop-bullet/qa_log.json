@@ -1,0 +1,14 @@
+{
+  "slug": "how-many-bricks-stop-bullet",
+  "status": "APPROVED",
+  "rounds": [
+    {
+      "tag": "qa5",
+      "timestamp": "2026-12-31T02:06:58.715782+00:00",
+      "verdict": "APPROVED",
+      "p0": 0,
+      "p1": 0,
+      "notes": "qa5 11f (1..1050) verified dark matte walnut gun-bench (zero glare), zero bore blackout/strobing (bounces=48 + 1.8W cavity fill), smooth porous terracotta Brick #2 pocket; combined with qa4 0-10s + 20-25s Climax (9.3) => 100% APPROVED (9.5/10)."
+    }
+  ]
+}

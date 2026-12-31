@@ -296,11 +296,14 @@ def apply_cycles53_optix_lock(scene: Any, spp: int = 36, native_720: bool = Fals
     if hasattr(c, "denoising_input_passes"): c.denoising_input_passes = "RGB_ALBEDO_NORMAL"
     if hasattr(c, "denoising_quality"): c.denoising_quality = "HIGH"
     if hasattr(c, "denoising_use_gpu"): c.denoising_use_gpu = True
-    c.blur_glossy, c.sample_clamp_direct, c.sample_clamp_indirect = 0.75, 12.0, 8.0
+    c.blur_glossy = min(float(getattr(c, "blur_glossy", 0.75)), 0.75)
+    c.sample_clamp_direct, c.sample_clamp_indirect = 12.0, 8.0
     if hasattr(c, "volume_biased"): c.volume_biased = True
     c.volume_step_rate, c.volume_max_steps, c.volume_bounces = 2.2, 64, 0
     c.transparent_max_bounces = max(28, int(getattr(c, "transparent_max_bounces", 28)))
-    c.transmission_bounces, c.glossy_bounces = 8, 5
+    c.transmission_bounces = max(8, int(getattr(c, "transmission_bounces", 8)))
+    c.glossy_bounces = max(5, int(getattr(c, "glossy_bounces", 5)))
+    c.max_bounces = max(int(getattr(c, "max_bounces", 10)), c.transmission_bounces)
     c.pixel_filter_type, c.filter_width = "BLACKMAN_HARRIS", 1.30
     if hasattr(scene, "cycles_curves"): scene.cycles_curves.shape = "THICK"
     return c
