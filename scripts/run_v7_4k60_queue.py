@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rolling 4-GPU (KeepAlive=0) Native 4K60 AWS SageMaker Queue for V7 Episodes S3-12..S3-21 (<= 270L)."""
+"""Rolling 4-GPU (KeepAlive=0) Native 4K60 AWS SageMaker Queue for V7 Episodes S3-12..S3-31 (Wave-3 + Wave-4, <= 300L)."""
 from __future__ import annotations
 import argparse, ast, json, os, re, sys, time, urllib.request
 from pathlib import Path
@@ -24,6 +24,16 @@ EPISODES: list[tuple[str, str, int]] = [
     ("can-gold-bar-stop-bullet", "build_goldbar_scene", 1212),
     ("how-many-playing-cards-stop-bullet", "build_cards_scene", 1296),
     ("can-nokia-3310-stop-bullet", "build_nokia_scene", 1416),
+    ("how-much-ice-stops-bullet", "build_ice_scene", 1284),
+    ("how-many-lego-bricks-stop-bullet", "build_lego_scene", 1296),
+    ("how-many-coins-stop-bullet", "build_coins_scene", 1236),
+    ("how-many-watermelons-stop-bullet", "build_watermelons_scene", 1320),
+    ("can-diamond-stop-bullet", "build_diamond_scene", 1260),
+    ("can-rubber-band-ball-stop-bullet", "build_rubberband_scene", 1266),
+    ("can-padlock-stop-bullet", "build_padlock_scene", 1314),
+    ("how-many-car-tires-stop-bullet", "build_cartires_scene", 1332),
+    ("can-oobleck-stop-bullet", "build_oobleck_scene", 1344),
+    ("how-many-bricks-stop-bullet", "build_bricks_scene", 1254),
 ]
 
 
@@ -221,46 +231,52 @@ def run_queue(args: argparse.Namespace) -> int:
     sm, s3 = boto3.client("sagemaker", region_name=REGION), boto3.client("s3", region_name=REGION)
     st, proven = init_state(args.shards, args.tag), []
     adopt_running(sm, st, args.tag, args.shards); save_state(st)
-    log(f"[QUEUE START] {len(EPISODES)} eps | tag={args.tag} | {args.samples}spp | {args.shards} shards | max_gpus={args.max_gpus}")
+    log(f"[QUEUE START] {len(EPISODES)} eps (S3-12..S3-31) | tag={args.tag} | {args.samples}spp | {args.shards} shards | max_gpus={args.max_gpus}")
     while True:
-        active = list_active_jobs(sm)
-        for slug, _, _ in EPISODES:
-            e = st["episodes"][slug]
-            for sid, sh in e["shards"].items(): poll_task(sm, f"{slug} s{sid}", sh, active, proven)
-            poll_task(sm, f"{slug} enc", e["encode_job"], active, proven)
-            check_mp4_and_encode(s3, slug, e, args.tag, args.shards)
-        save_state(st)
-        if all(st["episodes"][s]["mp4_done"] for s, _, _ in EPISODES):
-            log(f"[ALL DONE] All {len(EPISODES)} V7 4K60 MP4s verified on CloudFront!"); return 0
-        active = list_active_jobs(sm)
-        used_gpus = sum(gpu_count(d["ResourceConfig"]["InstanceType"]) for d in active.values())
-        free, used_types = max(0, args.max_gpus - max(used_gpus, len(active))), {d["ResourceConfig"]["InstanceType"] for d in active.values()}
-        for slug, _, _ in EPISODES:
-            if free <= 0: break
-            e = st["episodes"][slug]
-            if not e["mp4_done"] and e["encode_job"]["status"] == "pending":
-                ok, full = try_launch(s3, st, slug, e, args.tag, args.samples, args.shards, pick_pool(proven, used_types, e["encode_job"]["tried"], True), "only", -1, e["encode_job"])
-                if ok: used_types.add(e["encode_job"]["itype"]); free -= 1; save_state(st)
-                if full: free = 0
-        for slug, _, _ in EPISODES:
-            if free <= 0: break
-            e = st["episodes"][slug]
-            if e["mp4_done"]: continue
-            for sid in range(args.shards):
+        try:
+            active = list_active_jobs(sm)
+            for slug, _, _ in EPISODES:
+                e = st["episodes"][slug]
+                for sid, sh in e["shards"].items(): poll_task(sm, f"{slug} s{sid}", sh, active, proven)
+                poll_task(sm, f"{slug} enc", e["encode_job"], active, proven)
+                check_mp4_and_encode(s3, slug, e, args.tag, args.shards)
+            save_state(st)
+            if all(st["episodes"][s]["mp4_done"] for s, _, _ in EPISODES):
+                log(f"[ALL DONE] All {len(EPISODES)} V7 4K60 MP4s verified on CloudFront!"); return 0
+            active = list_active_jobs(sm)
+            used_gpus = sum(gpu_count(d["ResourceConfig"]["InstanceType"]) for d in active.values())
+            free, used_types = max(0, args.max_gpus - max(used_gpus, len(active))), {d["ResourceConfig"]["InstanceType"] for d in active.values()}
+            for slug, _, _ in EPISODES:
                 if free <= 0: break
-                sh = e["shards"][str(sid)]
-                if sh["status"] != "pending": continue
-                ok, full = try_launch(s3, st, slug, e, args.tag, args.samples, args.shards, pick_pool(proven, used_types, sh["tried"]), "auto", sid, sh)
-                if ok: used_types.add(sh["itype"]); free -= 1; save_state(st)
-                if full: free = 0; break
-        if not any(not e["mp4_done"] and (any(s["status"] in ("pending", "running") for s in e["shards"].values()) or e["encode_job"]["status"] in ("pending", "running")) for e in st["episodes"].values()):
-            done_n = sum(1 for e in st["episodes"].values() if e["mp4_done"])
-            log(f"[QUEUE FINISHED] {done_n}/{len(EPISODES)} MP4s complete"); return 0 if done_n == len(EPISODES) else 1
+                e = st["episodes"][slug]
+                if not e["mp4_done"] and e["encode_job"]["status"] == "pending":
+                    ok, full = try_launch(s3, st, slug, e, args.tag, args.samples, args.shards, pick_pool(proven, used_types, e["encode_job"]["tried"], True), "only", -1, e["encode_job"])
+                    if ok: used_types.add(e["encode_job"]["itype"]); free -= 1; save_state(st)
+                    if full: free = 0
+            for slug, _, _ in EPISODES:
+                if free <= 0: break
+                e = st["episodes"][slug]
+                if e["mp4_done"]: continue
+                for sid in range(args.shards):
+                    if free <= 0: break
+                    sh = e["shards"][str(sid)]
+                    if sh["status"] != "pending": continue
+                    ok, full = try_launch(s3, st, slug, e, args.tag, args.samples, args.shards, pick_pool(proven, used_types, sh["tried"]), "auto", sid, sh)
+                    if ok: used_types.add(sh["itype"]); free -= 1; save_state(st)
+                    if full: free = 0; break
+            if not any(not e["mp4_done"] and (any(s["status"] in ("pending", "running") for s in e["shards"].values()) or e["encode_job"]["status"] in ("pending", "running")) for e in st["episodes"].values()):
+                done_n = sum(1 for e in st["episodes"].values() if e["mp4_done"])
+                log(f"[QUEUE FINISHED] {done_n}/{len(EPISODES)} MP4s complete"); return 0 if done_n == len(EPISODES) else 1
+        except Exception as ex:
+            log(f"[POLL RECOVER] {type(ex).__name__}: {str(ex)[:220]} -> refreshing AWS clients in 10s")
+            time.sleep(10)
+            sm, s3 = boto3.client("sagemaker", region_name=REGION), boto3.client("s3", region_name=REGION)
+            continue
         time.sleep(15)
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Rolling 4-GPU Native 4K60 AWS SageMaker Queue (V7 S3-12..S3-21)")
+    ap = argparse.ArgumentParser(description="Rolling 4-GPU Native 4K60 AWS SageMaker Queue (V7 S3-12..S3-31)")
     ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--max-gpus", type=int, default=4)
     ap.add_argument("--samples", type=int, default=14); ap.add_argument("--tag", default="v7_cinema"); ap.add_argument("--shards", type=int, default=4)
     a = ap.parse_args()

@@ -10,6 +10,7 @@ from pathlib import Path
 import boto3
 from sm_turbo_runner import BUCKET, IMAGE, REGION, REPO, ROLE, STATIC_ASSETS_URI, _upload_train_script
 
+W4_ASSETS_URI = f"s3://{BUCKET}/bundles/wave4_assets_v1.tar.gz"
 LEGACY_ASSETS = {
     "shooter_mpfb.blend", "v24_vault_assets.blend", "v25_noir_assets.blend",
     "studio_flood_light.glb", "high_speed_camera.glb", "optical_bench_tripod.glb", "v27_props.blend",
@@ -57,10 +58,19 @@ def main():
     s3, prefix = boto3.client("s3", region_name="ap-southeast-2"), f"renders_frames/{slug}/{tag}/"
     work = Path("/tmp/studio_r4k"); work.mkdir(parents=True, exist_ok=True)
     cc0_cache, repo, frames = work / "studio_cc0_cache", work / "repo", work / "frames"
+    w4 = Path("/opt/ml/input/data/w4assets/wave4_assets_v1.tar.gz")
     if encode != "only" and not (cc0_cache / "hdris").is_dir():
         run("tar -xzf /opt/ml/input/data/assets/static_assets_v1.tar.gz -C /tmp/studio_r4k")
+    if encode != "only" and w4.is_file() and not (cc0_cache / ".w4_ok").exists():
+        run(f"tar -xzf {w4} -C /tmp/studio_r4k"); (cc0_cache / ".w4_ok").write_text("1")
     if repo.exists(): run("rm -rf /tmp/studio_r4k/repo")
     run("tar -xzf /opt/ml/input/data/code/code_bundle.tar.gz -C /tmp/studio_r4k")
+    hdst, hc = repo / "assets" / "goyal_hero_master.blend", work / "goyal_hero_master.blend"
+    if encode != "only" and not hdst.is_file():
+        if not hc.is_file():
+            try: s3.download_file(BUCKET, "bundles/goyal_hero_master.blend", str(hc))
+            except Exception: pass
+        if hc.is_file(): hdst.parent.mkdir(parents=True, exist_ok=True); hdst.symlink_to(hc)
     frames.mkdir(parents=True, exist_ok=True)
     req = parse_frames(hp.get("frames", ""), total)
     if 0 <= sidx < nsh: req = [f for f in req if (f - 1) % nsh == sidx]
@@ -77,7 +87,7 @@ a = sys.argv[sys.argv.index("--") + 1:]
 repo, slug, bmod, flist, out, samples = Path(a[0]), a[1], a[2], Path(a[3]), Path(a[4]), int(a[5])
 sys.path.insert(0, str(repo / "src")); sys.path.insert(0, str(repo / "episodes" / slug / "src"))
 built = importlib.import_module(bmod).build_scene(samples=samples, scale_pct=200, use_8bit=True)
-sc = built["scene"]
+sc = built["scene"] if isinstance(built, dict) and "scene" in built else bpy.context.scene
 import studio_v4_cinema as V4CIN
 V4CIN.apply_cycles53_optix_lock(sc, spp=samples, native_720=False)
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 2160, 3840, 100
@@ -122,7 +132,7 @@ for i, f in enumerate(fl, 1):
         env = os.environ.copy(); env["CUDA_VISIBLE_DEVICES"] = str(g); env["STUDIO_CC0_CACHE"] = str(cc0_cache)
         rc = 1
         for att in range(3):
-            rc = subprocess.run(f"/opt/blender/blender --background --factory-startup --python {wrapper} -- {repo} {slug} {bmod} {fl} {frames} {samples}", shell=True, env=env).returncode
+            rc = subprocess.run(f"/opt/blender/blender --background --factory-startup --python-exit-code 1 --python {wrapper} -- {repo} {slug} {bmod} {fl} {frames} {samples}", shell=True, env=env).returncode
             if rc == 0: return
             print(f"[4K WARN] GPU{g} worker rc={rc} (attempt {att + 1}/3)", flush=True)
         raise RuntimeError(f"GPU{g} worker failed after 3 attempts (rc={rc})")
@@ -206,6 +216,7 @@ def launch_4k(slug: str, builder: str, tag: str, itype: str, samples: int, total
         TrainingJobName=jname, RoleArn=ROLE, AlgorithmSpecification={"TrainingImage": IMAGE, "TrainingInputMode": "File"},
         InputDataConfig=[
             {"ChannelName": "assets", "DataSource": {"S3DataSource": {"S3DataType": "S3Prefix", "S3Uri": STATIC_ASSETS_URI, "S3DataDistributionType": "FullyReplicated"}}},
+            {"ChannelName": "w4assets", "DataSource": {"S3DataSource": {"S3DataType": "S3Prefix", "S3Uri": W4_ASSETS_URI, "S3DataDistributionType": "FullyReplicated"}}},
             {"ChannelName": "code", "DataSource": {"S3DataSource": {"S3DataType": "S3Prefix", "S3Uri": bundle_uri, "S3DataDistributionType": "FullyReplicated"}}},
         ],
         OutputDataConfig={"S3OutputPath": f"s3://{BUCKET}/sm-out/turbo_r4k/{jname}/"},

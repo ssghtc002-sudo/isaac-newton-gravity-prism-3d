@@ -36,13 +36,16 @@
     `https://d3o5oj0m014z9c.cloudfront.net/how-many-bricks-stop-bullet/how-many-bricks-stop-bullet_v7_cinema_720p_30fps.mp4`
 - **Wave-4 Scripts:** [`docs/bullet_vs_series_wave4a_scripts.md`](docs/bullet_vs_series_wave4a_scripts.md) · [`docs/bullet_vs_series_wave4b_scripts.md`](docs/bullet_vs_series_wave4b_scripts.md) · **Tracker:** [`docs/bullet_vs_series_list.md`](docs/bullet_vs_series_list.md)
 
-### ACTIVE BACKGROUND QUEUE — Wave-3 Direct Native 4K60 (`S3-12`..`S3-21`): `3/10 LIVE` (`S3-12` Pillows, `S3-13` Laptops, `S3-14` Phone Books) + `S3-15`..`S3-21` RESUMED!
-- **V7 Wave-3 (`S3-12`..`S3-21`) 720p30 (`10/10 LIVE`, `6,576/6,576` frames 5s QA `0×P0/0×P1`):**
-  - `S3-12` Pillows (`56.71 MB` 720p30 + **4K60 LIVE**) · `S3-13` Laptops (`37.03 MB` 720p30 + **4K60 LIVE**) · `S3-14` Phone Books (`15.20 MB` 720p30 + **4K60 LIVE**)
-  - `S3-15` Bowling Ball (`21.58 MB`) · `S3-16` Mattresses (`23.17 MB`) · `S3-17` Sandbags (`35.89 MB`) · `S3-18` Soda Cans (`49.18 MB`) · `S3-19` Gold Bar (`24.12 MB`) · `S3-20` Playing Cards (`18.99 MB`) · `S3-21` Nokia 3310 (`24.51 MB`)
-  - **720p30 CDN Pattern:** `https://d3o5oj0m014z9c.cloudfront.net/<slug>/<slug>_v7_cinema_720p_30fps.mp4`
-  - **4K60 CDN Pattern:** `https://d3o5oj0m014z9c.cloudfront.net/<slug>/<slug>_v7_cinema_4k_60fps.mp4`
-- **Active 4K60 Daemon:** `python3 -u scripts/run_v7_4k60_queue.py --max-gpus 4 --samples 14 --tag v7_cinema --shards 4` (`2160×3840 @ 60 fps`, `CRF 15 High@L5.2`, `KeepAlive=0`, state in `/tmp/v7_4k60_state.json`, log in `/tmp/v7_4k60_queue.log`).
+### ACTIVE BACKGROUND QUEUE — Unified Wave-3 + Wave-4 Direct Native 4K60 (`S3-12`..`S3-31`, `20` Episodes): **`4/20` V7 4K60 LIVE + `S3-16` Mattresses `95.3%` + `S3-17`..`S3-31` QUEUED!**
+- **Already LIVE on CloudFront at Direct Native 4K60 (`2160×3840 @ 60fps, 14 spp, CRF 15`):**
+  - **`S3-12` Pillows (`959.45 MB`):** `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v7_cinema_4k_60fps.mp4`
+  - **`S3-13` Laptops (`612.32 MB`):** `https://d3o5oj0m014z9c.cloudfront.net/how-many-laptops-stop-bullet/how-many-laptops-stop-bullet_v7_cinema_4k_60fps.mp4`
+  - **`S3-14` Phone Books (`189.35 MB`):** `https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v7_cinema_4k_60fps.mp4`
+  - **`S3-15` Bowling Ball (`334.55 MB`):** `https://d3o5oj0m014z9c.cloudfront.net/can-bowling-ball-stop-bullet/can-bowling-ball-stop-bullet_v7_cinema_4k_60fps.mp4`
+- **Currently Rendering & Auto-Queued (`16` Remaining):** `S3-16` Mattresses (`1,258/1,320` 4K PNGs = `95.3%`, final shard running) → `S3-17` Sandbags → `S3-18` Soda Cans → `S3-19` Gold Bar → `S3-20` Playing Cards → `S3-21` Nokia 3310 → **`S3-22` Ice → `S3-31` Bricks (ALL 10 Wave-4 episodes!)**.
+- **720p30 CDN Pattern (`20/20` LIVE):** `https://d3o5oj0m014z9c.cloudfront.net/<slug>/<slug>_v7_cinema_720p_30fps.mp4`
+- **4K60 CDN Pattern:** `https://d3o5oj0m014z9c.cloudfront.net/<slug>/<slug>_v7_cinema_4k_60fps.mp4`
+- **Active Bulletproof 4K60 Daemon (`sm_turbo_4k.py` + `run_v7_4k60_queue.py`):** `python3 -u scripts/run_v7_4k60_queue.py --max-gpus 4 --samples 14 --tag v7_cinema --shards 4` (`w4assets` + `goyal_hero_master.blend` S3 mount + VM-pause `InvalidSignatureException` auto-recovery, `KeepAlive=0`, state in `/tmp/v7_4k60_state.json`, log in `/tmp/v7_4k60_queue.log`).
 - **Wave-3 Scripts:** [`docs/bullet_vs_series_scripts.md`](docs/bullet_vs_series_scripts.md)
 
 ### Permanent Studio Asset Bank & Checklists (Saved in Repo for ALL Future Episodes)
@@ -53,7 +56,7 @@
 
 ---
 
-## 1. Visual Progress Bars (`S3-22..31` Wave-4 10/10 720p30 LIVE + `S3-12..21` Wave-3 4K60 QUEUE ACTIVE!)
+## 1. Visual Progress Bars (`S3-12..31` ALL 20/20 720p30 LIVE + UNIFIED 20-EPISODE DIRECT NATIVE 4K60 QUEUE ACTIVE!)
 
 ```text
 Season-1 Native 4K (10 Guns)    [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
@@ -61,8 +64,8 @@ Season-2 Batch-1 (S2-01..S2-10) [########################] 10/10 (100.0%)  ALL 1
 Season-2 Batch-2 (S2-11..S2-20) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 Batch-3 (S2-21..S2-30) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-3 Batch-1 (S3-01..S3-10) [########################] 10/10 (100.0%)  S3-01 V38 DIRECT NATIVE 4K60 LIVE (145.62 MB)!
-Season-3 Wave-3  (S3-11..S3-21) [########################] 11/11 (100.0%)  11/11 720p30 LIVE + 4/11 4K60 LIVE (4K60 QUEUE ACTIVE)!
-Season-3 Wave-4  (S3-22..S3-31) [########################] 10/10 (100.0%)  ALL 10/10 V7 720p30 LIVE & 5s QA APPROVED!
+Season-3 Wave-3  (S3-11..S3-21) [########################] 11/11 (100.0%)  11/11 720p30 LIVE + 5/11 4K60 LIVE (S3-16 @ 95%, S3-17..21 QUEUED)!
+Season-3 Wave-4  (S3-22..S3-31) [########################] 10/10 (100.0%)  10/10 V7 720p30 LIVE + 4K60 QUEUED IN ROLLING DAEMON!
 ```
 
 ### Completed Milestones
